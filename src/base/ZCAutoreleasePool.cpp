@@ -1,6 +1,5 @@
 #include "base/ZCAutoreleasePool.h"
 
-#include <cassert>
 #include "base/ZCStd.h"
 
 namespace zocos {

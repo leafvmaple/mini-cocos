@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: [OPENGL, VULKAN]
+        backend: [OPENGL, VULKAN, SOFTWARE]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,23 +30,37 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
 
-  # Build the engine and run the tests against the freestanding sys:: STL
-  # (zstl) instead of the host std::. This guards ZOCOS_USE_SYS_STL -- the whole
-  # point of the mstd switcher -- which would otherwise silently rot since it is
-  # OFF by default.
-  sys-stl:
-    name: sys-stl (VULKAN)
+  headless:
+    name: headless (STL)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-
-      - name: Configure (freestanding sys:: STL)
-        run: cmake -S . -B build-sys -DZOCOS_RENDER_API=VULKAN -DZOCOS_USE_SYS_STL=ON
-
-      - name: Build
-        run: cmake --build build-sys --config Release
-
+      - name: Configure without window, GPU or Lua dependencies
+        run: cmake -S . -B build-headless -DZOCOS_BUILD_HOST=OFF -DZOCOS_BUILD_LUA=OFF
+      - name: Build libraries and tests
+        run: cmake --build build-headless --config Debug
       - name: Test
-        run: ctest --test-dir build-sys -C Release --output-on-failure
+        run: ctest --test-dir build-headless -C Debug --output-on-failure
+
+  freestanding:
+    name: freestanding (zstl)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Configure freestanding libraries
+        run: >-
+          cmake -S . -B build-freestanding
+          -DCMAKE_SYSTEM_NAME=Generic
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          -DCMAKE_C_COMPILER_TARGET=x86_64-none-elf
+          -DCMAKE_CXX_COMPILER_TARGET=x86_64-none-elf
+          -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
+          -DZOCOS_FREESTANDING=ON
+          -DZOCOS_USE_CRT=OFF
+          -DZOCOS_BUILD_HOST=OFF -DZOCOS_BUILD_LUA=OFF -DZOCOS_BUILD_TESTS=OFF
+      - name: Build core and software libraries
+        run: cmake --build build-freestanding --target zocos_core zocos_software --parallel

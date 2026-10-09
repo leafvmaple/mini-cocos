@@ -1,7 +1,7 @@
 #include "base/ZCFont.h"
 #include "platform/ZCFileUtils.h"
 
-#include <stb_truetype.h>
+#include "platform/ZCStbTruetype.h"
 
 #include "base/ZCStd.h"
 

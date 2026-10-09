@@ -6,7 +6,6 @@
 #include "base/ZCPlatformFactory.h"
 #include "base/ZCTextureCache.h"
 
-#include <cassert>
 #include "base/ZCStd.h"
 
 namespace zocos {
@@ -47,6 +46,7 @@ bool Director::init(int width, int height, const char* title) {
     if (!_view) {
         _view = createDefaultView();
     }
+    if (!_view) return false;
     _view->setDelegate(this);
     if (!_view->init(width, height, title)) {
         _view.reset();
@@ -54,6 +54,11 @@ bool Director::init(int width, int height, const char* title) {
     }
 
     _renderDevice = createDefaultRenderDevice(*_view);
+    if (!_renderDevice) {
+        _view->shutdown();
+        _view.reset();
+        return false;
+    }
     _textureCache = mstd::make_unique<TextureCache>();
     _fontCache = mstd::make_unique<FontCache>();
     _fontAtlasCache = mstd::make_unique<FontAtlasCache>(*this);

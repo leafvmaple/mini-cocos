@@ -5,7 +5,7 @@
 #include "base/ZCRenderDevice.h"
 
 #define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
+#include "platform/ZCStbImage.h"
 
 #include "base/ZCStd.h"
 

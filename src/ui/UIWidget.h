@@ -3,7 +3,6 @@
 #include "2d/ZCNode.h"
 #include "base/ZCEventDispatcher.h"
 
-#include <cstdint>
 #include "base/ZCStd.h"
 
 namespace zocos {

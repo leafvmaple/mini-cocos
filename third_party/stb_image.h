@@ -14,6 +14,8 @@
 
    You can #define STBI_ASSERT(x) before the #include to avoid using assert.h.
    And #define STBI_MALLOC, STBI_REALLOC, and STBI_FREE to avoid using malloc,realloc,free
+   Local integration: STBI_NO_STANDARD_LIB_HEADERS skips stdlib/string/math
+   headers; the embedding translation unit must supply their used interfaces.
 
 
    QUICK NOTES:
@@ -383,7 +385,9 @@ enum
    STBI_rgb_alpha  = 4
 };
 
+#ifndef STBI_NO_STANDARD_LIB_HEADERS
 #include <stdlib.h>
+#endif
 typedef unsigned char stbi_uc;
 typedef unsigned short stbi_us;
 
@@ -586,12 +590,16 @@ STBIDEF int   stbi_zlib_decode_noheader_buffer(char *obuffer, int olen, const ch
 
 #include <stdarg.h>
 #include <stddef.h> // ptrdiff_t on osx
+#ifndef STBI_NO_STANDARD_LIB_HEADERS
 #include <stdlib.h>
 #include <string.h>
+#endif
 #include <limits.h>
 
 #if !defined(STBI_NO_LINEAR) || !defined(STBI_NO_HDR)
+#ifndef STBI_NO_STANDARD_LIB_HEADERS
 #include <math.h>  // ldexp, pow
+#endif
 #endif
 
 #ifndef STBI_NO_STDIO

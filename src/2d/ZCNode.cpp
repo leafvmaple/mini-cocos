@@ -5,7 +5,6 @@
 #include "base/ZCRenderer.h"
 
 #include "base/ZCStd.h"
-#include <cassert>
 
 namespace zocos {
 

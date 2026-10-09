@@ -6,10 +6,9 @@
 #include "base/ZCRenderDevice.h"
 
 #define STB_TRUETYPE_IMPLEMENTATION
-#include <stb_truetype.h>
+#include "platform/ZCStbTruetype.h"
 
 #include "base/ZCStd.h"
-#include <cmath>
 
 namespace zocos {
 

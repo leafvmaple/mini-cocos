@@ -2,7 +2,6 @@
 
 #include "base/ZCFont.h"
 
-#include <cstddef>
 #include "base/ZCStd.h"
 
 namespace zocos {

@@ -2,7 +2,7 @@
 //
 // Provides the `mstd` namespace alias that resolves either to the system C++
 // standard library (`std`) or to the freestanding `zstl` implementation
-// (`sys`). The switch is controlled by ZOCOS_USE_SYS_STL, defined by the
+// (`sys`). The switch is controlled by ZOCOS_FREESTANDING, defined by the
 // build system when targeting an environment without a hosted libstdc++.
 //
 // This header is used as the engine PCH, so any translation unit gets these
@@ -10,10 +10,11 @@
 // "base/ZCStd.h"` explicitly for IDE / clangd accuracy.
 #pragma once
 
-#if defined(ZOCOS_USE_SYS_STL)
+#if defined(ZOCOS_FREESTANDING)
 
 #include <sys/algorithm.hpp>
 #include <sys/array.hpp>
+#include <sys/cassert.hpp>
 #include <sys/cmath.hpp>
 #include <sys/cstddef.hpp>
 #include <sys/cstdint.hpp>
@@ -37,6 +38,7 @@ namespace mstd = sys;
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>

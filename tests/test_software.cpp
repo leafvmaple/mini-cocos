@@ -1,0 +1,253 @@
+#include "ZCTestFramework.h"
+#include "base/ZCRenderer.h"
+#include "platform/software/ZCSoftwareRenderDevice.h"
+#include "platform/software/ZCSoftwareViewImpl.h"
+#include <limits>
+#include <type_traits>
+
+static_assert(!std::is_copy_constructible<zocos::SoftwareRenderDevice>::value);
+static_assert(!std::is_copy_assignable<zocos::SoftwareRenderDevice>::value);
+static_assert(!std::is_move_constructible<zocos::SoftwareRenderDevice>::value);
+static_assert(!std::is_move_assignable<zocos::SoftwareRenderDevice>::value);
+static_assert(!std::is_copy_constructible<zocos::SoftwareViewImpl>::value);
+static_assert(!std::is_copy_assignable<zocos::SoftwareViewImpl>::value);
+static_assert(!std::is_move_constructible<zocos::SoftwareViewImpl>::value);
+static_assert(!std::is_move_assignable<zocos::SoftwareViewImpl>::value);
+
+using namespace zocos;
+namespace {
+Mat4 projection(int w = 4, int h = 4) { return Mat4::ortho(0, float(w), 0, float(h), -1, 1); }
+TextureHandle solid(SoftwareRenderDevice& device, Color4B color = {}) {
+    unsigned char pixels[] = {color.r, color.g, color.b, color.a};
+    return device.createTexture({1, 1, TextureFormat::RGBA8Unorm, {pixels}});
+}
+RenderCommand quad(TextureHandle texture, float x = 0, float y = 0, float w = 4, float h = 4,
+                   Color4B color = {}) {
+    RenderCommand cmd;
+    cmd.texture = texture;
+    cmd.vertices = {{{x, y}, {0, 0}, color},         {{x + w, y}, {1, 0}, color},
+                    {{x + w, y + h}, {1, 1}, color}, {{x, y}, {0, 0}, color},
+                    {{x + w, y + h}, {1, 1}, color}, {{x, y + h}, {0, 1}, color}};
+    return cmd;
+}
+const unsigned char* pixel(const SoftwareRenderDevice& d, int x, int topY) {
+    auto b = d.getOutputBuffer();
+    return b.pixels + topY * b.rowPitchBytes + x * 4;
+}
+void start(SoftwareRenderDevice& d) {
+    d.setClearColor({0, 0, 0, 0});
+    d.beginFrame(projection(), 4, 4);
+}
+} // namespace
+
+ZC_TEST(software_clipping_and_padding_sentinels) {
+    unsigned char storage[16 + 4 * 23 + 16];
+    mstd::memset(storage, 0xcd, sizeof(storage));
+    SoftwareRenderDevice d;
+    ZC_CHECK(d.setOutputBuffer({storage + 16, 4, 4, 23, 4 * 23}));
+    const float extents[] = {1000.f, 1e25f};
+    const Color4B colors[] = {{255, 80, 12, 255}, {21, 170, 240, 255}};
+    for (int draw = 0; draw < 2; ++draw) {
+        // Each magnitude must cover a freshly cleared framebuffer by itself.
+        // Different colors also expose stale output from an earlier draw.
+        start(d);
+        const float extent = extents[draw];
+        const Color4B expected = colors[draw];
+        d.submit(quad(solid(d, expected), -extent, -extent, extent * 2, extent * 2));
+        for (int y = 0; y < 4; ++y) {
+            for (int x = 0; x < 4; ++x) {
+                const auto* result = pixel(d, x, y);
+                ZC_CHECK_EQ(result[0], expected.r);
+                ZC_CHECK_EQ(result[1], expected.g);
+                ZC_CHECK_EQ(result[2], expected.b);
+                ZC_CHECK_EQ(result[3], expected.a);
+            }
+            for (int x = 16; x < 23; ++x)
+                ZC_CHECK_EQ(storage[16 + y * 23 + x], 0xcd);
+        }
+        for (int i = 0; i < 16; ++i) {
+            ZC_CHECK_EQ(storage[i], 0xcd);
+            ZC_CHECK_EQ(storage[16 + 4 * 23 + i], 0xcd);
+        }
+    }
+    auto invalid = d.getOutputBuffer();
+    invalid.sizeBytes = 3;
+    ZC_CHECK(!d.setOutputBuffer(invalid));
+    d.beginFrame(projection(), 5, 4);
+    ZC_CHECK(d.getOutputBuffer().pixels == nullptr);
+    d.useOwnedOutputBuffer();
+    start(d);
+    ZC_CHECK(d.getOutputBuffer().pixels != storage + 16);
+}
+
+ZC_TEST(software_alpha_color_and_opacity) {
+    SoftwareRenderDevice d;
+    start(d);
+    d.submit(quad(solid(d, {255, 0, 0, 128})));
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 128);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[3], 128);
+    d.submit(quad(solid(d, {0, 0, 255, 128})));
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 64);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[2], 128);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[3], 192);
+    start(d);
+    auto cmd = quad(solid(d, {255, 255, 255, 128}), 0, 0, 4, 4, {128, 64, 255, 128});
+    cmd.opacity = 0.5f;
+    d.submit(cmd);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 16);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[1], 8);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[2], 32);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[3], 32);
+}
+
+ZC_TEST(software_shared_edges_and_reversed_winding) {
+    SoftwareRenderDevice d;
+    auto t = solid(d, {255, 255, 255, 128});
+    for (int reverse = 0; reverse < 2; ++reverse) {
+        start(d);
+        auto cmd = quad(t);
+        if (reverse) {
+            mstd::swap(cmd.vertices[0], cmd.vertices[2]);
+            mstd::swap(cmd.vertices[3], cmd.vertices[5]);
+        }
+        d.submit(cmd);
+        for (int y = 0; y < 4; ++y)
+            for (int x = 0; x < 4; ++x)
+                ZC_CHECK_EQ(pixel(d, x, y)[0], 128);
+    }
+    // Clipped fan triangles must also shade each covered sample once.
+    start(d);
+    auto cmd = quad(t, -2, -2, 8, 8);
+    cmd.world = Mat4::translate(2, 2) * Mat4::rotateZ(31) * Mat4::translate(-2, -2);
+    d.submit(cmd);
+    for (int y = 0; y < 4; ++y)
+        for (int x = 0; x < 4; ++x)
+            ZC_CHECK_EQ(pixel(d, x, y)[0], 128);
+}
+
+ZC_TEST(software_texture_origins_and_strides) {
+    // Two RGBA pixels per row plus four sentinel padding bytes.
+    unsigned char top[] = {255, 0, 0,   255, 0,   255, 0, 255, 7, 7, 7, 7,
+                           0,   0, 255, 255, 255, 255, 0, 255, 7, 7, 7, 7};
+    unsigned char bottom[24];
+    mstd::memcpy(bottom, top + 12, 12);
+    mstd::memcpy(bottom + 12, top, 12);
+    SoftwareRenderDevice d;
+    for (int origin = 0; origin < 2; ++origin) {
+        const auto t = d.createTexture(
+            {2,
+             2,
+             TextureFormat::RGBA8Unorm,
+             {origin ? bottom : top, 12,
+              origin ? TextureDataOrigin::BottomLeft : TextureDataOrigin::TopLeft}});
+        start(d);
+        d.submit(quad(t));
+        ZC_CHECK_EQ(pixel(d, 0, 0)[0], 255);
+        ZC_CHECK_EQ(pixel(d, 3, 0)[1], 255);
+        ZC_CHECK_EQ(pixel(d, 0, 3)[2], 255);
+        ZC_CHECK_EQ(pixel(d, 3, 3)[0], 255);
+        ZC_CHECK_EQ(pixel(d, 3, 3)[1], 255);
+        // Upload is copied; modifying caller memory doesn't change the texture.
+        d.destroyTexture(t);
+    }
+    ZC_CHECK_EQ(top[8], 7);
+}
+
+ZC_TEST(software_a8_updates_and_lifetime) {
+    unsigned char source[] = {255, 0, 19, 0, 255, 19};
+    SoftwareRenderDevice d;
+    auto t = d.createTexture({2, 2, TextureFormat::A8Unorm, {source, 3}});
+    ZC_CHECK(t.isValid());
+    ZC_CHECK_EQ(d.getTextureCount(), 1u);
+    mstd::memset(source, 0, sizeof(source));
+    start(d);
+    d.submit(quad(t, 0, 0, 4, 4, {30, 60, 90, 255}));
+    ZC_CHECK_EQ(pixel(d, 0, 0)[1], 60);
+    ZC_CHECK_EQ(pixel(d, 3, 0)[3], 0);
+    unsigned char update[] = {128, 9, 64, 9}; // bottom row first
+    d.updateTextureRegion(t, 1, 0, 1, 2, {update, 2, TextureDataOrigin::BottomLeft});
+    start(d);
+    d.submit(quad(t));
+    ZC_CHECK_EQ(pixel(d, 3, 0)[0], 64);
+    ZC_CHECK_EQ(pixel(d, 3, 3)[0], 128);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 255);
+    ZC_CHECK_EQ(pixel(d, 0, 3)[0], 0);
+    d.updateTextureRegion(t, 2147483647, 0, 1, 1, {update});
+    d.updateTextureRegion(t, 0, 0, 2, 1, {update, 1});
+    d.destroyTexture(t);
+    d.destroyTexture(t);
+    d.updateTextureRegion(t, 0, 0, 1, 1, {update});
+    ZC_CHECK_EQ(d.getTextureCount(), 0u);
+    auto next = solid(d);
+    ZC_CHECK(next.value != t.value);
+    start(d);
+    d.submit(quad(t));
+    ZC_CHECK_EQ(pixel(d, 0, 0)[3], 0);
+    ZC_CHECK(!d.createTexture({2, 2, TextureFormat::RGBA8Unorm, {update, 1}}).isValid());
+}
+
+ZC_TEST(software_transform_batch_and_degenerate_triangles) {
+    SoftwareRenderDevice d;
+    auto t = solid(d, {255, 0, 0, 255});
+    Renderer renderer;
+    d.setClearColor({0, 0, 0, 0});
+    renderer.beginFrame(projection());
+    renderer.addDrawSprite(Mat4::translate(1, 1) * Mat4::scale(2, 2), {1, 1}, t, 1);
+    renderer.flush(d, 4, 4);
+    ZC_CHECK_EQ(pixel(d, 1, 1)[0], 255);
+    ZC_CHECK_EQ(pixel(d, 2, 2)[0], 255);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 0);
+    start(d);
+    auto cmd = quad(t, 0, 0, 0, 4);
+    cmd.vertices.push_back({{0, 0}}); // incomplete trailing primitive
+    d.submit(cmd);
+    cmd.vertices[0].position.x = std::numeric_limits<float>::quiet_NaN();
+    d.submit(cmd);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 0);
+}
+
+ZC_TEST(software_vertex_color_interpolation_and_presenter) {
+    struct Presenter : PixelBufferPresenter {
+        int count = 0;
+        void present(const PixelBuffer& b) override {
+            if (b.width == 4 && b.pixels)
+                ++count;
+        }
+    } presenter;
+    SoftwareRenderDevice d(&presenter);
+    start(d);
+    auto cmd = quad(solid(d));
+    for (auto& v : cmd.vertices)
+        v.color = v.position.x == 0 ? Color4B{0, 0, 0, 255} : Color4B{};
+    d.submit(cmd);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 32);
+    ZC_CHECK_EQ(pixel(d, 3, 0)[0], 223);
+    d.endFrame();
+    ZC_CHECK_EQ(presenter.count, 1);
+    d.beginFrame(projection(), 0, 4);
+    d.endFrame();
+    ZC_CHECK_EQ(presenter.count, 1);
+}
+
+ZC_TEST(software_rgba_subrectangle_and_uv_clamping) {
+    SoftwareRenderDevice d;
+    unsigned char data[16] = {};
+    auto t = d.createTexture({2, 2, TextureFormat::RGBA8Unorm, {data}});
+    unsigned char top[] = {12, 34, 56, 255, 78, 90, 123, 255, 9, 9, 9, 9};
+    d.updateTextureRegion(t, 0, 0, 2, 1, {top, 12});
+    start(d);
+    d.submit(quad(t));
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 12);
+    ZC_CHECK_EQ(pixel(d, 3, 0)[2], 123);
+    ZC_CHECK_EQ(pixel(d, 0, 3)[3], 0);
+    // Invalid update cannot partially damage the existing texture.
+    d.updateTextureRegion(t, 1, 0, 2, 1, {top, 12});
+    d.updateTextureRegion(t, 0, 0, 2, 1, {top, -1});
+    start(d);
+    auto cmd = quad(t);
+    for (auto& v : cmd.vertices)
+        v.uv = {-10, 10};
+    d.submit(cmd);
+    ZC_CHECK_EQ(pixel(d, 3, 3)[0], 12);
+    ZC_CHECK_EQ(pixel(d, 3, 3)[1], 34);
+}

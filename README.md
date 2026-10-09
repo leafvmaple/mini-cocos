@@ -6,7 +6,7 @@
 
 ## Features
 
-- GLFW 窗口与可切换的 **OpenGL 3.3 Core / Vulkan 1.0** 渲染后端
+- GLFW 窗口与可切换的 **OpenGL 3.3 Core / Vulkan 1.0 / CPU SOFTWARE** 渲染后端
 - 正交 2D 投影（Y 轴向上，帧缓冲左下角为原点）
 - 场景图：父子节点、局部变换（位置、缩放、旋转、锚点、内容尺寸）
 - 带纹理的四边形；可选 PNG/JPEG 等（[stb_image](https://github.com/nothings/stb)，`third_party/stb_image.h`）
@@ -23,8 +23,9 @@
 
 - **CMake** 3.16+
 - **C++17** 编译器
-- 支持 **OpenGL 3.3** 或 **Vulkan 1.0** 的显卡驱动（只需其中一种即可运行对应后端）
-- 首次配置需联网（CMake **FetchContent** 拉取 GLFW 3.4 与 Lua 5.4.6）
+- 当前宿主文件服务与 SOFTWARE 窗口显示实现使用 Windows；无窗口核心与软件库不依赖 Win32
+- GPU 宿主需要对应的 OpenGL/Vulkan 驱动；SOFTWARE 使用 GLFW 无 API 窗口 + GDI，不需要 GPU API
+- 宿主首次配置会获取 GLFW；只有启用脚本目标时才获取 Lua。无窗口、无 Lua 配置不获取这些依赖
 - Vulkan SDK 可选；找不到 SDK 时，CMake 会自动拉取 Vulkan Loader 与 Headers
 
 ## Build
@@ -45,20 +46,97 @@ cmake --build build-vulkan --config Release
 
 `build-opengl/Release/zocos.exe` 或 `build-vulkan/Release/zocos.exe`。使用 Ninja 等单配置生成器时，可执行文件直接位于对应构建目录下。
 
-在类 Unix 系统上：
+其他系统当前可配置无窗口库与测试；宿主文件服务和窗口显示端尚需平台实现。
 
-`build-opengl/zocos` 或 `build-vulkan/zocos`
-
-### 可选：freestanding STL（zstl）
-
-引擎数据结构/算法不直接写 `std::`，而是通过 `mstd` 别名（见 `src/base/ZCStd.h`）。默认 `mstd = std`（host libstdc++/MSVC STL）；打开 **`-DZOCOS_USE_SYS_STL=ON`** 后切换为 `mstd = sys`，由子模块 `third_party/zstl` 提供的 freestanding 实现支撑——可在没有宿主 C++ 标准库的环境中构建。
+### 软件渲染与无窗口构建
 
 ```bash
-cmake -B build-sys -DZOCOS_USE_SYS_STL=ON
-cmake --build build-sys --config Release
+# 独立引擎库、CPU 后端和测试：不配置 GLFW、GPU SDK、Lua 或 Win32 文件实现
+cmake -S . -B build-headless -DZOCOS_BUILD_HOST=OFF -DZOCOS_BUILD_LUA=OFF -DZSTL_DIR=../zstl/include
+cmake --build build-headless --config Debug
+ctest --test-dir build-headless -C Debug --output-on-failure
+
+# Windows CPU 窗口演示，复用真实 Sprite / Label / Button / Director
+cmake -S . -B build-software -DZOCOS_RENDER_API=SOFTWARE -DZOCOS_BUILD_LUA=OFF
+cmake --build build-software --config Release
+./build-software/Release/zocos_demo.exe
+./build-software/Release/zocos_demo.exe --self-test --snapshot scene.ppm
 ```
 
-该配置已纳入 CI（`sys-stl` 任务）：在 zstl 后端下构建引擎并运行同一套单元测试，确保这条路径不会悄悄失效。
+不限帧运行会保持窗口；Escape 关闭。按钮暂停/恢复棋盘精灵旋转，叠加纹理展示透明混合。
+`--frames N` 是主动退出的冒烟测试；`--self-test` 默认运行 60 帧，通过引擎事件验证两次按钮切换，
+不向桌面注入输入。`--snapshot` 保存软件内存缓冲的 PPM，适合检查像素，**不是窗口截图**。
+字体从可执行文件旁的 `fonts/` 查找，因此演示可以从其他工作目录启动。
+把 `ZOCOS_RENDER_API` 改为 OPENGL 或 VULKAN 后，`zocos_demo` 使用完全相同的场景；
+原有 Lua 程序目标仍名为 `zocos`，默认启用 `ZOCOS_BUILD_LUA`。
+
+| 目标 | 内容与依赖 |
+| --- | --- |
+| `zocos_core` | Director、场景、动作、事件、UI、资源缓存及通用 FileUtils；无窗口/GPU/Lua 实现 |
+| `zocos_software` | SoftwareRenderDevice；仅依赖引擎头和选定的 STL |
+| `zocos_platform` | 选定的 GLFW View、平台工厂与渲染/显示实现；仅 HOST 开启时存在 |
+| `zocos_files_win32` | Win32 FileUtils 单例与文件实现；仅 HOST 开启时存在 |
+| `zocos_scripting` | Lua 封装与 Lua 库；仅 LUA 开启时存在 |
+
+嵌入应用链接 `zocos_core` 与 `zocos_software`，由平台提供现有 `createDefaultView`、
+`createDefaultRenderDevice` 与 `FileUtils::getInstance` 服务。静态核心库本身不绑定文件单例。
+现有无窗口测试用平台/缓存 stub 隔离文件访问，并链接真实核心库与软件库。
+目标通过 `zocos_config` 公开 C++17、include 路径和 STL 配置；外部工程不必重复设置。
+
+`SoftwareRenderDevice` 默认拥有输出内存，`getOutputBuffer()` 在有效帧后返回 `PixelBuffer`：
+RGBA8 字节顺序、左上角地址、向下的行、宽高、字节行跨度和可访问长度。
+`setOutputBuffer()` 可绑定调用方所有的缓冲，校验长度与跨度；行末 padding 不写入。
+调用方必须保持地址有效直至重新绑定、`useOwnedOutputBuffer()` 或设备销毁；尺寸不匹配的帧跳过。
+设备拥有的地址在 resize、重新绑定或销毁后失效。`PixelBufferPresenter` 同步借用该缓冲，
+需要跨帧保留时必须复制。Windows Presenter 只负责 RGBA→BGRA 转换与 GDI 显示，CPU 绘制与显示分离。
+`SoftwareRenderDevice` 和拥有 GLFW 窗口的 `SoftwareViewImpl` 均不可拷贝或移动，
+避免复制内部缓冲绑定、重复销毁窗口或使回调保存的对象地址失效；可移动持有它们的 `unique_ptr`。
+
+软件后端支持 RGBA8/A8、最近邻及 clamp-to-edge、顶点颜色、命令透明度、二维仿射投影/变换、
+三角形 viewport 裁剪、固定子像素 top-left 共享边缘规则。退化、非有限及不完整三角形跳过。
+透视投影暂不支持。缓冲/纹理尺寸限制为 1..32768，保障边缘整数运算不溢出。
+纹理上传立即复制；源内存需覆盖全部行，负 stride 不支持。UV 的 v=0 指向纹理底部；
+上传 origin 可选，局部更新目标坐标始终为 TopLeft。删除后的句柄不复用；非法更新不修改资源。
+混合 RGB 为 `srcRGB * srcAlpha + dstRGB * (1-srcAlpha)`，目标 alpha 为 source-over（与 Vulkan 一致）。
+GL 目前对目标 alpha 使用 SRC_ALPHA；在透明目标上 alpha 数值会不同。GPU 后端使用线性采样，
+所以软件与 GPU 的字形边缘和缩放纹理不保证逐像素相同。
+
+### Freestanding 编译（zstl）
+
+引擎通过 `mstd` 别名（`src/base/ZCStd.h`）选择库：普通构建使用 `std`，
+`ZOCOS_FREESTANDING=ON` 使用 `sys`。zstl 本身始终是 freestanding 库，
+不依赖宿主 STL 头文件，也没有宿主模式开关。普通构建不要求 zstl 存在。
+
+先用 `git submodule update --init --recursive` 取得 zstl。
+`ZSTL_DIR` 接受 checkout 或直接包含 `sys/` 的 include root。
+使用目标平台工具链关闭 HOST/LUA/TESTS 后，可编译核心和软件渲染静态库：
+
+```bash
+cmake -S . -B build-freestanding -DCMAKE_TOOLCHAIN_FILE=/path/to/toolchain.cmake \
+  -DZOCOS_FREESTANDING=ON -DZOCOS_BUILD_HOST=OFF \
+  -DZOCOS_USE_CRT=OFF -DZOCOS_BUILD_LUA=OFF -DZOCOS_BUILD_TESTS=OFF
+cmake --build build-freestanding --target zocos_core zocos_software
+```
+
+`ZOCOS_USE_CRT` 独立控制 C runtime 接入。Windows 可使用 zstl 配合现有 CRT
+启动软件渲染示例，整个引擎使用 `sys`，不需要 C++ STL 头文件或 MSVC STL DLL：
+
+```powershell
+cmake -S . -B build-software-zstl -DZOCOS_FREESTANDING=ON -DZOCOS_USE_CRT=ON `
+  -DZOCOS_RENDER_API=SOFTWARE -DZOCOS_BUILD_HOST=ON `
+  -DZOCOS_BUILD_LUA=OFF -DZOCOS_BUILD_TESTS=OFF
+cmake --build build-software-zstl --config Release --target zocos_demo
+.\build-software-zstl\Release\zocos_demo.exe
+```
+
+C runtime 的声明接入和 C++ 分配 ABI 实现在引擎平台层；zstl 自身不引入系统头。
+Windows 文件服务在 zstl 配置下使用 Win32 API，普通 STL 配置继续使用原有实现。
+
+STB 的接口适配集中在平台头 `ZCStbImage.h` 和 `ZCStbTruetype.h`；其基础 C 类型头由编译器提供，
+不通过 zstl 提供同名标准头。分配、内存拷贝、数学、输出、静态析构和 RTTI
+符号由最终平台运行时提供，完整核心中的 Animate 使用 `dynamic_cast<Sprite*>`。
+`ZOCOS_RUNTIME_HEADER` 可用于额外的平台声明；`ZOCOS_USE_CRT=OFF` 配置下，
+静态库编译成功不表示平台可执行文件已链接运行。
 
 ### clangd（Cursor / VS Code）
 
@@ -122,12 +200,15 @@ Get-ChildItem -Path src -Recurse -Include *.cpp,*.h | ForEach-Object { clang-for
 仓库带有一组**无窗口/无 GPU 依赖**的单元测试（`tests/`），覆盖数学（`Mat4`/正交投影/节点局部矩阵）、UTF-8 解码、`Ref` 引用计数与 autorelease 池，以及 `Renderer` 的排序/合批逻辑（用 fake device 验证同纹理合并、精灵合批）。测试目标 `zocos_tests` 只编译自包含的引擎源文件，不拉入 GL/Vulkan/窗口代码。
 
 ```bash
-cmake -B build
-cmake --build build --config Debug --target zocos_tests
-ctest --test-dir build -C Debug --output-on-failure
+cmake -B build-headless -DZOCOS_BUILD_HOST=OFF -DZOCOS_BUILD_LUA=OFF
+cmake --build build-headless --config Debug --target zocos_tests
+ctest --test-dir build-headless -C Debug --output-on-failure
 ```
 
-测试默认开启，可用 `-DZOCOS_BUILD_TESTS=OFF` 关闭。CI（GitHub Actions，`.github/workflows/ci.yml`）会在 **OpenGL 与 Vulkan 两个后端**下分别构建并运行测试。
+测试默认开启，可用 `-DZOCOS_BUILD_TESTS=OFF` 关闭。新增像素测试覆盖哨兵/边界裁剪、alpha、
+纹理方向与非紧密跨度、共享边缘、RGBA/A8 局部更新、复制/销毁生命周期、UV clamp、变换/合批及 presenter。
+freestanding 配置关闭这些依赖宿主 STL 的测试。CI 覆盖 SOFTWARE、OPENGL、VULKAN，
+普通 STL 的无窗口测试，以及使用 zstl、无 CRT 的 freestanding 静态库编译。
 
 ## Project layout（对齐 cocos2d-x 模块划分）
 
@@ -142,6 +223,8 @@ ctest --test-dir build -C Debug --output-on-failure
 | `src/scripting/ZCLuaEngine.*` / `src/scripting/ZCLuaManual.*` | Lua 引擎封装、统一导出入口（`register_all_zocos*`）与手动导出 |
 | `src/platform/opengl/` | OpenGL 3.3 View、最小函数入口与 RenderDevice |
 | `src/platform/vulkan/` | Vulkan View、交换链、资源与 RenderDevice |
+| `src/platform/software/` | CPU 软件 RenderDevice、借用/自有 PixelBuffer 与独立宿主显示端 |
+| `examples/software_demo.cpp` | CPU/GPU 共用场景与按钮/像素自测 |
 | `src/main.cpp` | 引擎入口（加载并执行 Lua demo 脚本） |
 | `scripts/main.lua` | Lua demo 场景脚本 |
 | `.clang-format` / `.clang-format-ignore` | 代码风格（4 空格）；忽略第三方目录 |

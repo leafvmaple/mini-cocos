@@ -1,11 +1,5 @@
 #include "platform/ZCFileUtils.h"
 
-#if !defined(_WIN32)
-#error "FileUtils currently requires a Win32 implementation."
-#endif
-
-#include "platform/win32/ZCFileUtilsWin32.h"
-
 #include "base/ZCStd.h"
 
 namespace zocos {
@@ -13,11 +7,6 @@ namespace zocos {
 FileUtils::FileUtils() {
     _searchPaths.emplace_back(".");
     _searchResolutionsOrder.emplace_back("");
-}
-
-FileUtils& FileUtils::getInstance() {
-    static FileUtilsWin32 instance;
-    return instance;
 }
 
 bool FileUtils::getDataFromFile(const mstd::string& filename,

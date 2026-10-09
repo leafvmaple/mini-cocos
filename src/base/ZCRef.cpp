@@ -2,8 +2,6 @@
 #include "base/ZCRef.h"
 #include "base/ZCAutoreleasePool.h"
 
-#include <cassert>
-
 namespace zocos {
 
 mstd::size_t Ref::s_liveCount = 0;
