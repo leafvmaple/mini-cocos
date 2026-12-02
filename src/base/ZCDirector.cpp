@@ -59,9 +59,6 @@ bool Director::init(int width, int height, const char* title) {
         _view.reset();
         return false;
     }
-    _textureCache = mstd::make_unique<TextureCache>();
-    _fontCache = mstd::make_unique<FontCache>();
-    _fontAtlasCache = mstd::make_unique<FontAtlasCache>(*this);
 
     _fbWidth = _view->getFramebufferWidth();
     _fbHeight = _view->getFramebufferHeight();

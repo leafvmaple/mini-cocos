@@ -29,7 +29,7 @@ bool FontCache::acquireFromFile(const mstd::string& path, Font*& outFont) {
     }
 
     Font* cachedFont = &insertedIt->second.font;
-    _keyByFont[cachedFont] = path;
+    _keyByFont[cachedFont] = resolvedPath;
     outFont = cachedFont;
     return true;
 }

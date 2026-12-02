@@ -27,11 +27,19 @@ void Scheduler::schedule(Node* target, const mstd::string& key, Callback callbac
         entry.cancelled = false;
     };
 
-    for (auto& entry : _entries) {
-        if (entry.target == target && entry.key == key) {
-            refreshEntry(entry);
-            _dirtyOrder = true;
-            return;
+    if (!_updating) {
+        for (auto& entry : _entries) {
+            if (entry.target == target && entry.key == key) {
+                refreshEntry(entry);
+                _dirtyOrder = true;
+                return;
+            }
+        }
+    } else {
+        for (auto& entry : _entries) {
+            if (entry.target == target && entry.key == key) {
+                entry.cancelled = true;
+            }
         }
     }
 
@@ -246,7 +254,8 @@ void Scheduler::update(float dt) {
             continue;
         }
 
-        entry.callback(dt);
+        Callback callback = entry.callback;
+        callback(dt);
         if (entry.cancelled) {
             continue;
         }

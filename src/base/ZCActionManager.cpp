@@ -8,6 +8,10 @@
 namespace zocos {
 
 void ActionManager::addAction(Action* action, Node* target) {
+    if (!action || !target) {
+        return;
+    }
+
     Entry entry;
     entry.target = target;
     entry.action = action;

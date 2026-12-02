@@ -356,6 +356,107 @@ ZC_TEST(widget_touch_honors_render_layer_and_global_z_order) {
     scene->release();
 }
 
+ZC_TEST(widget_touch_skips_hidden_widget_and_hidden_ancestor) {
+    Director& director = Director::getInstance();
+    director.shutdown();
+
+    auto* scene = new RecordingScene();
+    auto* bottom = new TrackingWidget();
+    auto* topPanel = Node::create();
+    auto* topWidget = new TrackingWidget();
+    bottom->setAnchorPoint({0.f, 0.f});
+    bottom->setContentSize({100.f, 100.f});
+    topWidget->setAnchorPoint({0.f, 0.f});
+    topWidget->setContentSize({100.f, 100.f});
+
+    int bottomClicks = 0;
+    int topClicks = 0;
+    bottom->addEventListener([&](ui::Widget&) { ++bottomClicks; });
+    topWidget->addEventListener([&](ui::Widget&) { ++topClicks; });
+    topPanel->addChild(topWidget);
+    scene->addChild(bottom, 0);
+    scene->addChild(topPanel, 1);
+    bottom->release();
+    topWidget->release();
+    director.runWithScene(scene);
+
+    auto tap = [&]() {
+        Touch touch;
+        touch.setTouchInfo(0, 20.f, 20.f);
+        EventTouch began(EventTouch::EventCode::BEGAN, &touch);
+        director.getEventDispatcher().dispatchEvent(began);
+        EventTouch ended(EventTouch::EventCode::ENDED, &touch);
+        director.getEventDispatcher().dispatchEvent(ended);
+    };
+
+    // Hidden widget must not swallow touches meant for the widget underneath.
+    topWidget->setVisible(false);
+    tap();
+    ZC_CHECK_EQ(topClicks, 0);
+    ZC_CHECK_EQ(bottomClicks, 1);
+
+    // Visible widget under a hidden ancestor must also be skipped.
+    topWidget->setVisible(true);
+    topPanel->setVisible(false);
+    tap();
+    ZC_CHECK_EQ(topClicks, 0);
+    ZC_CHECK_EQ(bottomClicks, 2);
+
+    // Restoring visibility restores top hit-testing.
+    topPanel->setVisible(true);
+    tap();
+    ZC_CHECK_EQ(topClicks, 1);
+    ZC_CHECK_EQ(bottomClicks, 2);
+
+    director.shutdown();
+    scene->release();
+}
+
+ZC_TEST(node_reparent_refreshes_event_dispatcher_scene_graph_priority) {
+    Director& director = Director::getInstance();
+    director.shutdown();
+
+    auto* scene = new RecordingScene();
+    auto* first = new TrackingWidget();
+    auto* second = new TrackingWidget();
+    first->setAnchorPoint({0.f, 0.f});
+    first->setContentSize({100.f, 100.f});
+    second->setAnchorPoint({0.f, 0.f});
+    second->setContentSize({100.f, 100.f});
+
+    int firstClicks = 0;
+    int secondClicks = 0;
+    first->addEventListener([&](ui::Widget&) { ++firstClicks; });
+    second->addEventListener([&](ui::Widget&) { ++secondClicks; });
+    scene->addChild(first, 0);
+    scene->addChild(second, 0);
+    first->release();
+    second->release();
+    director.runWithScene(scene);
+
+    auto tap = [&]() {
+        Touch touch;
+        touch.setTouchInfo(0, 20.f, 20.f);
+        EventTouch began(EventTouch::EventCode::BEGAN, &touch);
+        director.getEventDispatcher().dispatchEvent(began);
+        EventTouch ended(EventTouch::EventCode::ENDED, &touch);
+        director.getEventDispatcher().dispatchEvent(ended);
+    };
+
+    tap();
+    ZC_CHECK_EQ(firstClicks, 0);
+    ZC_CHECK_EQ(secondClicks, 1);
+
+    // Re-attaching first after second updates arrival order and must mark EventDispatcher dirty.
+    scene->addChild(first, 0);
+    tap();
+    ZC_CHECK_EQ(firstClicks, 1);
+    ZC_CHECK_EQ(secondClicks, 1);
+
+    director.shutdown();
+    scene->release();
+}
+
 ZC_TEST(director_maps_left_mouse_drag_to_touch_sequence) {
     Director& director = Director::getInstance();
     director.shutdown();

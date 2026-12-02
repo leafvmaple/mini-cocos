@@ -31,6 +31,9 @@ void Widget::onExit() {
 void Widget::addEventListener(EventCallback callback) { _eventCallback = mstd::move(callback); }
 
 bool Widget::hitTest(float worldX, float worldY) const {
+    if (!isVisibleInHierarchy()) {
+        return false;
+    }
     return containsWorldPoint(worldX, worldY);
 }
 
@@ -82,7 +85,7 @@ bool Widget::containsWorldPoint(float x, float y) const {
 
 bool Widget::handleTouchBegan(Touch& touch) {
     const Vec2& location = touch.getLocation();
-    if (!hitTest(location.x, location.y)) {
+    if (!isVisibleInHierarchy() || !hitTest(location.x, location.y)) {
         return false;
     }
 

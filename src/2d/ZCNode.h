@@ -61,6 +61,14 @@ public:
 
     void setVisible(bool v) { _visible = v; }
     bool isVisible() const { return _visible; }
+    bool isVisibleInHierarchy() const {
+        for (const Node* node = this; node; node = node->_parent) {
+            if (!node->_visible) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     void setOpacity(float opacity) {
         if (opacity < 0.f) {

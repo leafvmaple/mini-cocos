@@ -445,3 +445,64 @@ ZC_TEST(touch_listener_claims_sequences_and_optionally_swallows) {
 
     dispatcher.removeAllEventListeners();
 }
+
+ZC_TEST(event_dispatcher_rejects_fixed_priority_zero_and_null_inputs) {
+    AutoreleasePool pool("event dispatcher guard test");
+    EventDispatcher dispatcher;
+    TestNode node;
+    auto* listener = EventListenerKeyboard::create();
+    int calls = 0;
+    listener->onKeyPressed = [&](EventKeyboard&) { ++calls; };
+
+    ZC_CHECK_EQ(dispatcher.addEventListenerWithFixedPriority(listener, 0),
+                static_cast<EventDispatcher::ListenerHandle>(0));
+    ZC_CHECK_EQ(dispatcher.addEventListenerWithFixedPriority(nullptr, 1),
+                static_cast<EventDispatcher::ListenerHandle>(0));
+    ZC_CHECK_EQ(dispatcher.addEventListenerWithNodePriority(nullptr, &node),
+                static_cast<EventDispatcher::ListenerHandle>(0));
+    ZC_CHECK_EQ(dispatcher.addEventListenerWithNodePriority(listener, nullptr),
+                static_cast<EventDispatcher::ListenerHandle>(0));
+    ZC_CHECK_EQ(dispatcher.getListenerCount(), static_cast<mstd::size_t>(0));
+
+    EventKeyboard keyEvent(65, 0, 0, true, false);
+    dispatcher.dispatchEvent(keyEvent);
+    ZC_CHECK_EQ(calls, 0);
+}
+
+ZC_TEST(scheduler_reschedule_same_key_during_callback_is_safe) {
+    Scheduler scheduler;
+    TestNode node;
+    node.enter();
+
+    mstd::vector<int> trace;
+    mstd::string captured = "first-callback-state";
+    scheduler.scheduleOnce(
+        &node, "tick",
+        [&](float) {
+            trace.push_back(1);
+            scheduler.scheduleOnce(&node, "tick", [&](float) { trace.push_back(2); }, 0.f);
+            // Verify original lambda captures remain intact until callback returns.
+            ZC_CHECK_EQ(captured, mstd::string("first-callback-state"));
+        },
+        0.f);
+
+    scheduler.update(0.016f);
+    ZC_CHECK_EQ(trace.size(), static_cast<mstd::size_t>(1));
+    ZC_CHECK_EQ(trace[0], 1);
+    ZC_CHECK_EQ(scheduler.getScheduledCount(), static_cast<mstd::size_t>(1));
+
+    scheduler.update(0.016f);
+    ZC_CHECK_EQ(trace.size(), static_cast<mstd::size_t>(2));
+    ZC_CHECK_EQ(trace[1], 2);
+    ZC_CHECK_EQ(scheduler.getScheduledCount(), static_cast<mstd::size_t>(0));
+}
+
+ZC_TEST(action_manager_ignores_null_action_or_target) {
+    ActionManager manager;
+    TestNode node;
+    CountingAction action(1);
+
+    manager.addAction(nullptr, &node);
+    manager.addAction(&action, nullptr);
+    ZC_CHECK_EQ(manager.getRunningActionCount(), static_cast<mstd::size_t>(0));
+}

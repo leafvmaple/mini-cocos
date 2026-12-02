@@ -10,7 +10,31 @@ namespace zocos {
 
 namespace {
 mstd::size_t sGlobalOrderOfArrival = 1;
+
+template <typename Fn>
+void forEachChildSafe(const mstd::vector<Node*>& children, const Node* expectedParent, Fn&& fn) {
+    if (children.empty()) {
+        return;
+    }
+
+    mstd::vector<Node*> snapshot = children;
+    for (Node* child : snapshot) {
+        if (child) {
+            child->retain();
+        }
+    }
+    for (Node* child : snapshot) {
+        if (child && child->getParent() == expectedParent) {
+            fn(child);
+        }
+    }
+    for (Node* child : snapshot) {
+        if (child) {
+            child->release();
+        }
+    }
 }
+} // namespace
 
 Node* Node::create() {
     auto* node = new (mstd::nothrow) Node();
@@ -36,11 +60,7 @@ void Node::onEnter() {
     _running = true;
     _transitionFinished = false;
     resume();
-    for (auto* child : _children) {
-        if (child) {
-            child->onEnter();
-        }
-    }
+    forEachChildSafe(_children, this, [](Node* child) { child->onEnter(); });
 }
 
 void Node::onEnterTransitionDidFinish() {
@@ -48,11 +68,7 @@ void Node::onEnterTransitionDidFinish() {
         return;
     }
     _transitionFinished = true;
-    for (auto* child : _children) {
-        if (child) {
-            child->onEnterTransitionDidFinish();
-        }
-    }
+    forEachChildSafe(_children, this, [](Node* child) { child->onEnterTransitionDidFinish(); });
 }
 
 void Node::onExitTransitionDidStart() {
@@ -60,22 +76,14 @@ void Node::onExitTransitionDidStart() {
         return;
     }
     _transitionFinished = false;
-    for (auto* child : _children) {
-        if (child) {
-            child->onExitTransitionDidStart();
-        }
-    }
+    forEachChildSafe(_children, this, [](Node* child) { child->onExitTransitionDidStart(); });
 }
 
 void Node::onExit() {
     if (!_running) {
         return;
     }
-    for (auto* child : _children) {
-        if (child) {
-            child->onExit();
-        }
-    }
+    forEachChildSafe(_children, this, [](Node* child) { child->onExit(); });
     pause();
     _running = false;
     _transitionFinished = false;
@@ -84,11 +92,7 @@ void Node::onExit() {
 void Node::cleanup() {
     stopAllActions();
     unscheduleAllCallbacks();
-    for (auto* child : _children) {
-        if (child) {
-            child->cleanup();
-        }
-    }
+    forEachChildSafe(_children, this, [](Node* child) { child->cleanup(); });
 }
 
 void Node::schedule(const mstd::string& key, ScheduleCallback callback, float interval, int repeat,
@@ -226,6 +230,7 @@ void Node::addChild(Node* child, int localZOrder) {
     child->_orderOfArrival = sGlobalOrderOfArrival++;
     _children.push_back(child);
     _reorderChildDirty = true;
+    Director::getInstance().getEventDispatcher().setDirtyForNode(child);
 
     if (_running) {
         child->onEnter();
@@ -292,6 +297,7 @@ void Node::removeChild(Node* child, bool cleanup) {
     }
 
     _children.erase(it);
+    Director::getInstance().getEventDispatcher().setDirtyForNode(this);
     detachChild(child, cleanup);
 }
 
@@ -304,8 +310,12 @@ void Node::removeChildByTag(int tag, bool cleanup) {
 void Node::removeAllChildren() { removeAllChildrenWithCleanup(true); }
 
 void Node::removeAllChildrenWithCleanup(bool cleanup) {
+    if (_children.empty()) {
+        return;
+    }
     mstd::vector<Node*> children = mstd::move(_children);
     _children.clear();
+    Director::getInstance().getEventDispatcher().setDirtyForNode(this);
     for (auto* child : children) {
         detachChild(child, cleanup);
     }
@@ -345,10 +355,7 @@ void Node::updateTree(float dt) {
         update(dt);
     }
 
-    for (auto* ch : _children) {
-        if (ch)
-            ch->updateTree(dt);
-    }
+    forEachChildSafe(_children, this, [dt](Node* child) { child->updateTree(dt); });
 }
 
 void Node::visit(Renderer& renderer, const Mat4& parentWorld) {

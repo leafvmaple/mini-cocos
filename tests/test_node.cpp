@@ -240,3 +240,74 @@ ZC_TEST(node_remove_all_children_handles_reentrant_on_exit_and_reparenting) {
     otherParent.removeAllChildren();
     ZC_CHECK_EQ(reparentedSibling.getReferenceCount(), static_cast<unsigned int>(1));
 }
+
+ZC_TEST(node_update_tree_and_on_enter_tolerate_reentrant_child_mutation) {
+    class MutatingChild final : public Node {
+    public:
+        Node* siblingToRemove = nullptr;
+        Node* childToAddOnEnter = nullptr;
+        Node* childToAddOnUpdate = nullptr;
+        int enterCalls = 0;
+        int updateCalls = 0;
+
+        void onEnter() override {
+            ++enterCalls;
+            if (Node* parent = getParent()) {
+                if (siblingToRemove && siblingToRemove->getParent() == parent) {
+                    parent->removeChild(siblingToRemove);
+                }
+                if (childToAddOnEnter && !childToAddOnEnter->getParent()) {
+                    parent->addChild(childToAddOnEnter);
+                }
+            }
+            Node::onEnter();
+        }
+
+        void update(float) override {
+            ++updateCalls;
+            if (Node* parent = getParent()) {
+                if (childToAddOnUpdate && !childToAddOnUpdate->getParent()) {
+                    parent->addChild(childToAddOnUpdate);
+                }
+            }
+        }
+    };
+
+    class CountingChild final : public Node {
+    public:
+        int enterCalls = 0;
+        int updateCalls = 0;
+        void onEnter() override {
+            ++enterCalls;
+            Node::onEnter();
+        }
+        void update(float) override { ++updateCalls; }
+    };
+
+    mstd::vector<int> drawOrder;
+    RecordingNode parent(0, drawOrder);
+    MutatingChild mutator;
+    CountingChild removedSibling;
+    CountingChild addedOnEnter;
+    CountingChild addedOnUpdate;
+    mutator.siblingToRemove = &removedSibling;
+    mutator.childToAddOnEnter = &addedOnEnter;
+    mutator.childToAddOnUpdate = &addedOnUpdate;
+
+    parent.addChild(&mutator);
+    parent.addChild(&removedSibling);
+    parent.onEnter();
+
+    ZC_CHECK_EQ(mutator.enterCalls, 1);
+    ZC_CHECK_EQ(removedSibling.enterCalls, 0);
+    ZC_CHECK_EQ(removedSibling.getParent(), nullptr);
+    ZC_CHECK_EQ(addedOnEnter.enterCalls, 1);
+    ZC_CHECK_EQ(addedOnEnter.getParent(), &parent);
+
+    parent.updateTree(0.016f);
+    ZC_CHECK_EQ(mutator.updateCalls, 1);
+    ZC_CHECK_EQ(addedOnEnter.updateCalls, 1);
+    ZC_CHECK_EQ(addedOnUpdate.getParent(), &parent);
+
+    parent.removeAllChildren();
+}

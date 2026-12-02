@@ -53,15 +53,18 @@ void Label::setString(const mstd::string& text) {
 }
 
 bool Label::setFontAtlas(FontAtlas* fontAtlas) {
+    if (!fontAtlas) {
+        return false;
+    }
     if (_fontAtlas == fontAtlas) {
         return true;
     }
+
+    fontAtlas->retain();
     if (_fontAtlas) {
         _fontAtlas->release();
     }
-
     _fontAtlas = fontAtlas;
-    _fontAtlas->retain();
 
     _fontPath = _fontAtlas->getFontPath();
     _fontSize = _fontAtlas->getFontSize();

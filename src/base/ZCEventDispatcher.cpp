@@ -24,7 +24,7 @@ int EventDispatcher::getListenerID(Event::Type type) {
 
 EventDispatcher::ListenerHandle
 EventDispatcher::addEventListenerWithNodePriority(EventListener* listener, Node* node) {
-    if (!listener->hasCallbacks()) {
+    if (!listener || !node || !listener->hasCallbacks()) {
         return 0;
     }
 
@@ -42,7 +42,7 @@ EventDispatcher::addEventListenerWithNodePriority(EventListener* listener, Node*
 
 EventDispatcher::ListenerHandle
 EventDispatcher::addEventListenerWithFixedPriority(EventListener* listener, int fixedPriority) {
-    if (!listener->hasCallbacks()) {
+    if (!listener || fixedPriority == 0 || !listener->hasCallbacks()) {
         return 0;
     }
 
@@ -383,6 +383,9 @@ void EventDispatcher::sortEventListeners(EventListenerVector& listeners) {
 
         mstd::stable_sort(listeners._nodeListeners.begin(), listeners._nodeListeners.end(),
                           [this](const ListenerEntry& a, const ListenerEntry& b) {
+                              if (!a.target || !b.target) {
+                                  return a.target != nullptr;
+                              }
                               const RenderSortKey keyA = a.target->getRenderSortKey();
                               const RenderSortKey keyB = b.target->getRenderSortKey();
                               if (keyA != keyB) {
@@ -427,7 +430,8 @@ bool EventDispatcher::dispatchEventToListeners(EventListenerVector& listeners,
             }
 
             if (nodePriority) {
-                if (!listenerEntry.target->isRunning() || listenerEntry.target->isPaused()) {
+                if (!listenerEntry.target || !listenerEntry.target->isRunning() ||
+                    listenerEntry.target->isPaused()) {
                     continue;
                 }
             }

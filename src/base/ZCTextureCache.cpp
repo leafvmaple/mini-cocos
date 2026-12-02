@@ -17,7 +17,13 @@ bool TextureCache::acquireFromFile(Director& director, const char* path, Texture
         return false;
     }
 
-    const mstd::string key = mstd::string("file://") + path;
+    const mstd::string resolvedPath = FileUtils::getInstance().fullPathForFilename(path);
+    if (resolvedPath.empty()) {
+        mstd::fprintf(stderr, "readBinaryFile failed: %s\n", path);
+        return false;
+    }
+
+    const mstd::string key = mstd::string("file://") + resolvedPath;
     const auto it = _entriesByKey.find(key);
     if (it != _entriesByKey.end()) {
         it->second.refCount += 1;
@@ -30,7 +36,8 @@ bool TextureCache::acquireFromFile(Director& director, const char* path, Texture
     int height = 0;
     int channels = 0;
     mstd::vector<unsigned char> encodedBytes;
-    if (!FileUtils::getInstance().getDataFromFile(path, encodedBytes) || encodedBytes.empty()) {
+    if (!FileUtils::getInstance().getDataFromFile(resolvedPath, encodedBytes) ||
+        encodedBytes.empty()) {
         mstd::fprintf(stderr, "readBinaryFile failed: %s\n", path);
         return false;
     }

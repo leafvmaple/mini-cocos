@@ -1,6 +1,7 @@
 #include "base/ZCStd.h"
 #include "base/ZCFontAtlasCache.h"
 
+#include "base/ZCFont.h"
 #include "base/ZCFontAtlas.h"
 
 namespace zocos {
@@ -16,12 +17,18 @@ mstd::string FontAtlasCache::makeKey(const mstd::string& fontPath, float fontSiz
 }
 
 FontAtlas* FontAtlasCache::getFontAtlasTTF(const mstd::string& fontPath, float fontSize) {
-    const mstd::string key = makeKey(fontPath, fontSize);
+    const mstd::string resolvedPath = Font::resolveFontPath(fontPath);
+    if (resolvedPath.empty()) {
+        return nullptr;
+    }
+
+    const float clampedSize = mstd::max(1.f, fontSize);
+    const mstd::string key = makeKey(resolvedPath, clampedSize);
     auto it = _atlases.find(key);
     if (it != _atlases.end()) {
         return it->second;
     }
-    auto* atlas = FontAtlas::create(_director, fontPath, fontSize);
+    auto* atlas = FontAtlas::create(_director, resolvedPath, clampedSize);
     if (!atlas) {
         return nullptr;
     }
