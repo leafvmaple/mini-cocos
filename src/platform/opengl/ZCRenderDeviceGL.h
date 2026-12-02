@@ -35,6 +35,8 @@ private:
         GLint firstVertex = 0;
         GLsizei vertexCount = 0;
         Mat4 mvp = Mat4::identity();
+        bool hasScissor = false;
+        ScissorRect scissor{};
     };
 
     bool ensureSpritePipeline();
@@ -45,6 +47,8 @@ private:
     GLuint getTextureId(TextureHandle texture) const;
 
     Mat4 _projection = Mat4::identity();
+    int _framebufferWidth = 0;
+    int _framebufferHeight = 0;
 
     GLuint _spriteProgram = 0;
     GLint _spriteLocMvp = -1;

@@ -12,6 +12,8 @@ void (*glClearColor)(GLfloat, GLfloat, GLfloat, GLfloat);
 void (*glViewport)(GLint, GLint, GLsizei, GLsizei);
 void (*glClear)(GLbitfield);
 void (*glEnable)(GLenum);
+void (*glDisable)(GLenum);
+void (*glScissor)(GLint, GLint, GLsizei, GLsizei);
 void (*glBlendFunc)(GLenum, GLenum);
 void (*glGenVertexArrays)(GLsizei, GLuint*);
 void (*glBindVertexArray)(GLuint);
@@ -54,6 +56,8 @@ bool loadOpenGL(void* (*getProc)(const char*)) {
     LOAD(glViewport);
     LOAD(glClear);
     LOAD(glEnable);
+    LOAD(glDisable);
+    LOAD(glScissor);
     LOAD(glBlendFunc);
     LOAD(glGenVertexArrays);
     LOAD(glBindVertexArray);

@@ -83,30 +83,8 @@ void Scheduler::unschedule(Node* target, const mstd::string& key) {
         return;
     }
 
-    if (_updating) {
-        for (auto& entry : _entries) {
-            if (entry.target == target && entry.key == key) {
-                entry.cancelled = true;
-            }
-        }
-        for (auto& entry : _pendingEntries) {
-            if (entry.target == target && entry.key == key) {
-                entry.cancelled = true;
-            }
-        }
-        return;
-    }
-
-    _entries.erase(mstd::remove_if(_entries.begin(), _entries.end(),
-                                   [target, &key](const Entry& entry) {
-                                       return entry.target == target && entry.key == key;
-                                   }),
-                   _entries.end());
-    _pendingEntries.erase(mstd::remove_if(_pendingEntries.begin(), _pendingEntries.end(),
-                                          [target, &key](const Entry& entry) {
-                                              return entry.target == target && entry.key == key;
-                                          }),
-                          _pendingEntries.end());
+    cancelOrEraseMatching(
+        [target, &key](const Entry& entry) { return entry.target == target && entry.key == key; });
 }
 
 void Scheduler::unscheduleAllForTarget(Node* target) {
@@ -114,27 +92,7 @@ void Scheduler::unscheduleAllForTarget(Node* target) {
         return;
     }
 
-    if (_updating) {
-        for (auto& entry : _entries) {
-            if (entry.target == target) {
-                entry.cancelled = true;
-            }
-        }
-        for (auto& entry : _pendingEntries) {
-            if (entry.target == target) {
-                entry.cancelled = true;
-            }
-        }
-        return;
-    }
-
-    _entries.erase(mstd::remove_if(_entries.begin(), _entries.end(),
-                                   [target](const Entry& entry) { return entry.target == target; }),
-                   _entries.end());
-    _pendingEntries.erase(
-        mstd::remove_if(_pendingEntries.begin(), _pendingEntries.end(),
-                        [target](const Entry& entry) { return entry.target == target; }),
-        _pendingEntries.end());
+    cancelOrEraseMatching([target](const Entry& entry) { return entry.target == target; });
 }
 
 void Scheduler::pauseTarget(Node* target) {
@@ -142,16 +100,11 @@ void Scheduler::pauseTarget(Node* target) {
         return;
     }
 
-    for (auto& entry : _entries) {
+    forEachEntry([target](Entry& entry) {
         if (!entry.cancelled && entry.target == target) {
             entry.paused = true;
         }
-    }
-    for (auto& entry : _pendingEntries) {
-        if (!entry.cancelled && entry.target == target) {
-            entry.paused = true;
-        }
-    }
+    });
 }
 
 void Scheduler::resumeTarget(Node* target) {
@@ -159,16 +112,11 @@ void Scheduler::resumeTarget(Node* target) {
         return;
     }
 
-    for (auto& entry : _entries) {
+    forEachEntry([target](Entry& entry) {
         if (!entry.cancelled && entry.target == target) {
             entry.paused = false;
         }
-    }
-    for (auto& entry : _pendingEntries) {
-        if (!entry.cancelled && entry.target == target) {
-            entry.paused = false;
-        }
-    }
+    });
 }
 
 bool Scheduler::isTargetPaused(const Node* target) const {
@@ -176,17 +124,13 @@ bool Scheduler::isTargetPaused(const Node* target) const {
         return false;
     }
 
-    for (const auto& entry : _entries) {
-        if (!entry.cancelled && entry.target == target && entry.paused) {
-            return true;
+    bool paused = false;
+    forEachEntry([target, &paused](const Entry& entry) {
+        if (!paused && !entry.cancelled && entry.target == target && entry.paused) {
+            paused = true;
         }
-    }
-    for (const auto& entry : _pendingEntries) {
-        if (!entry.cancelled && entry.target == target && entry.paused) {
-            return true;
-        }
-    }
-    return false;
+    });
+    return paused;
 }
 
 void Scheduler::mergePendingEntries() {
@@ -278,16 +222,11 @@ void Scheduler::update(float dt) {
 
 mstd::size_t Scheduler::getScheduledCount() const {
     mstd::size_t count = 0;
-    for (const auto& entry : _entries) {
+    forEachEntry([&count](const Entry& entry) {
         if (!entry.cancelled && entry.target) {
             ++count;
         }
-    }
-    for (const auto& entry : _pendingEntries) {
-        if (!entry.cancelled && entry.target) {
-            ++count;
-        }
-    }
+    });
     return count;
 }
 

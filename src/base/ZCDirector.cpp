@@ -383,8 +383,6 @@ bool Director::mainLoop() {
     _actionManager.update(dt);
     applyPendingSceneOperations();
     updateSceneTransition(dt);
-    if (_runningScene)
-        _runningScene->updateTree(dt);
 
     _renderer.beginFrame(_projection);
     if (_runningScene) {

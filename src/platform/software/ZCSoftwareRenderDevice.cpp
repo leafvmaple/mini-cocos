@@ -48,6 +48,29 @@ void SoftwareRenderDevice::useOwnedOutputBuffer() {
     _output = {};
     _frameReady = false;
 }
+SoftwareRenderDevice::ClipBounds
+SoftwareRenderDevice::resolveTopLeftBounds(const ScissorRect& rect) const {
+    if (rect.width <= 0 || rect.height <= 0 || _output.width <= 0 || _output.height <= 0) {
+        return {};
+    }
+    const mstd::int64_t x0 = mstd::max<mstd::int64_t>(0, rect.x);
+    const mstd::int64_t x1 =
+        mstd::min<mstd::int64_t>(_output.width, static_cast<mstd::int64_t>(rect.x) + rect.width);
+    const mstd::int64_t yTop =
+        static_cast<mstd::int64_t>(_output.height) - (static_cast<mstd::int64_t>(rect.y) + rect.height);
+    const mstd::int64_t yBottom =
+        static_cast<mstd::int64_t>(_output.height) - static_cast<mstd::int64_t>(rect.y);
+    const mstd::int64_t y0 = mstd::max<mstd::int64_t>(0, yTop);
+    const mstd::int64_t y1 = mstd::min<mstd::int64_t>(_output.height, yBottom);
+    return {static_cast<int>(x0), static_cast<int>(y0), static_cast<int>(x1), static_cast<int>(y1)};
+}
+
+SoftwareRenderDevice::ClipBounds SoftwareRenderDevice::intersectBounds(const ClipBounds& a,
+                                                                       const ClipBounds& b) {
+    return {mstd::max(a.x0, b.x0), mstd::max(a.y0, b.y0), mstd::min(a.x1, b.x1),
+            mstd::min(a.y1, b.y1)};
+}
+
 void SoftwareRenderDevice::beginFrame(const Mat4& projection, int width, int height) {
     _frameReady = false;
     _projection = projection;
@@ -61,13 +84,31 @@ void SoftwareRenderDevice::beginFrame(const Mat4& projection, int width, int hei
     if (!validBuffer(_output) || _output.width != width || _output.height != height)
         return;
     _frameReady = true;
-    for (int y = 0; y < height; ++y) {
-        auto* row = _output.pixels + y * _output.rowPitchBytes;
-        for (int x = 0; x < width; ++x) {
-            row[x * 4] = _clearColor.r;
-            row[x * 4 + 1] = _clearColor.g;
-            row[x * 4 + 2] = _clearColor.b;
-            row[x * 4 + 3] = _clearColor.a;
+
+    ClipBounds clearBounds{0, 0, width, height};
+    if (_hasDirtyRect) {
+        clearBounds = intersectBounds(clearBounds, resolveTopLeftBounds(_dirtyRect));
+    }
+    if (clearBounds.empty()) {
+        return;
+    }
+
+    const bool uniformBytes = (_clearColor.r == _clearColor.g) &&
+                              (_clearColor.g == _clearColor.b) &&
+                              (_clearColor.b == _clearColor.a);
+    const mstd::size_t clearRowBytes = static_cast<mstd::size_t>(clearBounds.x1 - clearBounds.x0) * 4;
+    for (int y = clearBounds.y0; y < clearBounds.y1; ++y) {
+        auto* row = _output.pixels + y * _output.rowPitchBytes +
+                    static_cast<mstd::size_t>(clearBounds.x0) * 4;
+        if (uniformBytes) {
+            mstd::memset(row, _clearColor.r, clearRowBytes);
+        } else {
+            for (int x = 0; x < clearBounds.x1 - clearBounds.x0; ++x) {
+                row[x * 4] = _clearColor.r;
+                row[x * 4 + 1] = _clearColor.g;
+                row[x * 4 + 2] = _clearColor.b;
+                row[x * 4 + 3] = _clearColor.a;
+            }
         }
     }
 }
@@ -134,6 +175,17 @@ void SoftwareRenderDevice::submit(const RenderCommand& command) {
     // pretend to support perspective interpolation.
     if (mvp.m[3] != 0 || mvp.m[7] != 0 || mvp.m[15] != 1)
         return;
+    ClipBounds clip{0, 0, _output.width, _output.height};
+    if (_hasDirtyRect) {
+        clip = intersectBounds(clip, resolveTopLeftBounds(_dirtyRect));
+    }
+    if (command.hasScissor) {
+        clip = intersectBounds(clip, resolveTopLeftBounds(command.scissor));
+    }
+    if (clip.empty()) {
+        return;
+    }
+
     const double opacity = mstd::clamp(static_cast<double>(command.opacity), 0.0, 1.0);
     for (mstd::size_t i = 0; i + 2 < command.vertices.size(); i += 3) {
         Vertex v[3];
@@ -155,10 +207,11 @@ void SoftwareRenderDevice::submit(const RenderCommand& command) {
             valid = valid && finite(v[j].x) && finite(v[j].y) && finite(v[j].u) && finite(v[j].v);
         }
         if (valid)
-            drawTriangle(v[0], v[1], v[2], it->second);
+            drawTriangle(v[0], v[1], v[2], it->second, clip);
     }
 }
-void SoftwareRenderDevice::drawTriangle(Vertex a, Vertex b, Vertex c, const Texture& texture) {
+void SoftwareRenderDevice::drawTriangle(Vertex a, Vertex b, Vertex c, const Texture& texture,
+                                        const ClipBounds& clip) {
     Vertex polygon[12] = {a, b, c};
     int count = 3;
     // Clip before fixed-point conversion, so large offscreen coordinates cannot
@@ -166,7 +219,10 @@ void SoftwareRenderDevice::drawTriangle(Vertex a, Vertex b, Vertex c, const Text
     for (int plane = 0; plane < 4 && count; ++plane) {
         Vertex clipped[12];
         int n = 0;
-        const double bound = plane == 1 ? _output.width : plane == 3 ? _output.height : 0;
+        const double bound = plane == 0   ? clip.x0
+                             : plane == 1 ? clip.x1
+                             : plane == 2 ? clip.y0
+                                          : clip.y1;
         auto distance = [plane, bound](const Vertex& v) {
             const double p = plane < 2 ? v.x : v.y;
             return plane % 2 ? bound - p : p - bound;
@@ -198,9 +254,10 @@ void SoftwareRenderDevice::drawTriangle(Vertex a, Vertex b, Vertex c, const Text
             polygon[i] = clipped[i];
     }
     for (int i = 1; i + 1 < count; ++i)
-        rasterize(polygon[0], polygon[i], polygon[i + 1], texture);
+        rasterize(polygon[0], polygon[i], polygon[i + 1], texture, clip);
 }
-void SoftwareRenderDevice::rasterize(Vertex a, Vertex b, Vertex c, const Texture& texture) {
+void SoftwareRenderDevice::rasterize(Vertex a, Vertex b, Vertex c, const Texture& texture,
+                                     const ClipBounds& clip) {
     Point pa = point(a.x, a.y), pb = point(b.x, b.y), pc = point(c.x, c.y);
     auto area = edge(pa, pb, pc);
     if (!area)
@@ -211,46 +268,93 @@ void SoftwareRenderDevice::rasterize(Vertex a, Vertex b, Vertex c, const Texture
         area = -area;
     }
     const int x0 =
-        mstd::max(0, static_cast<int>(mstd::min(pa.x, mstd::min(pb.x, pc.x)) / subpixel));
+        mstd::max(clip.x0, static_cast<int>(mstd::min(pa.x, mstd::min(pb.x, pc.x)) / subpixel));
     const int y0 =
-        mstd::max(0, static_cast<int>(mstd::min(pa.y, mstd::min(pb.y, pc.y)) / subpixel));
-    const int x1 = mstd::min(_output.width - 1,
+        mstd::max(clip.y0, static_cast<int>(mstd::min(pa.y, mstd::min(pb.y, pc.y)) / subpixel));
+    const int x1 = mstd::min(clip.x1 - 1,
                              static_cast<int>(mstd::max(pa.x, mstd::max(pb.x, pc.x)) / subpixel));
-    const int y1 = mstd::min(_output.height - 1,
+    const int y1 = mstd::min(clip.y1 - 1,
                              static_cast<int>(mstd::max(pa.y, mstd::max(pb.y, pc.y)) / subpixel));
+    if (x0 > x1 || y0 > y1)
+        return;
+
+    const double invArea = 1.0 / static_cast<double>(area);
+    const bool tlA = topLeft(pb, pc);
+    const bool tlB = topLeft(pc, pa);
+    const bool tlC = topLeft(pa, pb);
+    const mstd::int64_t deaDx = -(pc.y - pb.y) * subpixel;
+    const mstd::int64_t debDx = -(pa.y - pc.y) * subpixel;
+    const mstd::int64_t decDx = -(pb.y - pa.y) * subpixel;
+    const mstd::int64_t deaDy = (pc.x - pb.x) * subpixel;
+    const mstd::int64_t debDy = (pa.x - pc.x) * subpixel;
+    const mstd::int64_t decDy = (pb.x - pa.x) * subpixel;
+
+    const Point p0{x0 * subpixel + subpixel / 2, y0 * subpixel + subpixel / 2};
+    mstd::int64_t rowEa = edge(pb, pc, p0);
+    mstd::int64_t rowEb = edge(pc, pa, p0);
+    mstd::int64_t rowEc = edge(pa, pb, p0);
+
+    const bool isA8 = texture.bytesPerPixel == 1;
+    const double texW = static_cast<double>(texture.width);
+    const double texH = static_cast<double>(texture.height);
+    const int maxTexX = texture.width - 1;
+    const int maxTexY = texture.height - 1;
+
     for (int y = y0; y <= y1; ++y) {
-        for (int x = x0; x <= x1; ++x) {
-            const Point p{x * subpixel + subpixel / 2, y * subpixel + subpixel / 2};
-            const auto ea = edge(pb, pc, p), eb = edge(pc, pa, p), ec = edge(pa, pb, p);
-            if (ea < 0 || (!ea && !topLeft(pb, pc)) || eb < 0 || (!eb && !topLeft(pc, pa)) ||
-                ec < 0 || (!ec && !topLeft(pa, pb)))
+        mstd::int64_t ea = rowEa;
+        mstd::int64_t eb = rowEb;
+        mstd::int64_t ec = rowEc;
+        auto* rowDst = _output.pixels + static_cast<mstd::size_t>(y) * _output.rowPitchBytes;
+        for (int x = x0; x <= x1; ++x, ea += deaDx, eb += debDx, ec += decDx) {
+            if (ea < 0 || (!ea && !tlA) || eb < 0 || (!eb && !tlB) || ec < 0 || (!ec && !tlC))
                 continue;
-            const double wa = double(ea) / area, wb = double(eb) / area, wc = double(ec) / area;
+            const double wa = static_cast<double>(ea) * invArea;
+            const double wb = static_cast<double>(eb) * invArea;
+            const double wc = static_cast<double>(ec) * invArea;
             auto interpolate = [wa, wb, wc](double va, double vb, double vc) {
                 return va * wa + vb * wb + vc * wc;
             };
+            const double vAlpha = interpolate(a.a, b.a, c.a);
+            if (vAlpha <= 0.0)
+                continue;
             const double u = mstd::clamp(interpolate(a.u, b.u, c.u), 0.0, 1.0);
             const double v = mstd::clamp(interpolate(a.v, b.v, c.v), 0.0, 1.0);
-            const int tx = mstd::min(texture.width - 1, static_cast<int>(u * texture.width));
-            const int ty = texture.height - 1 -
-                           mstd::min(texture.height - 1, static_cast<int>(v * texture.height));
+            const int tx = mstd::min(maxTexX, static_cast<int>(u * texW));
+            const int ty = maxTexY - mstd::min(maxTexY, static_cast<int>(v * texH));
             const auto* texel =
                 texture.pixels.data() +
                 (static_cast<mstd::size_t>(ty) * texture.width + tx) * texture.bytesPerPixel;
-            const double alpha = interpolate(a.a, b.a, c.a) / 255.0 *
-                                 (texture.bytesPerPixel == 1 ? texel[0] : texel[3]) / 255.0;
-            auto* dst = _output.pixels + y * _output.rowPitchBytes + x * 4;
-            const double colors[] = {interpolate(a.r, b.r, c.r), interpolate(a.g, b.g, c.g),
-                                     interpolate(a.b, b.b, c.b)};
-            for (int k = 0; k < 3; ++k) {
-                const double src =
-                    colors[k] * (texture.bytesPerPixel == 1 ? 1.0 : texel[k] / 255.0);
-                dst[k] = byte(src * alpha + dst[k] * (1 - alpha));
+            const unsigned char texAlpha = isA8 ? texel[0] : texel[3];
+            if (texAlpha == 0)
+                continue;
+
+            auto* dst = rowDst + static_cast<mstd::size_t>(x) * 4;
+            const double r = interpolate(a.r, b.r, c.r);
+            const double g = interpolate(a.g, b.g, c.g);
+            const double bl = interpolate(a.b, b.b, c.b);
+            const double srcR = isA8 ? r : r * (texel[0] * (1.0 / 255.0));
+            const double srcG = isA8 ? g : g * (texel[1] * (1.0 / 255.0));
+            const double srcB = isA8 ? bl : bl * (texel[2] * (1.0 / 255.0));
+
+            if (vAlpha >= 255.0 && texAlpha == 255) {
+                dst[0] = byte(srcR);
+                dst[1] = byte(srcG);
+                dst[2] = byte(srcB);
+                dst[3] = 255;
+            } else {
+                const double alpha = (vAlpha * (1.0 / 255.0)) * (texAlpha * (1.0 / 255.0));
+                const double invAlpha = 1.0 - alpha;
+                dst[0] = byte(srcR * alpha + dst[0] * invAlpha);
+                dst[1] = byte(srcG * alpha + dst[1] * invAlpha);
+                dst[2] = byte(srcB * alpha + dst[2] * invAlpha);
+                // Straight-alpha source-over, matching Vulkan. GL historically
+                // uses SRC_ALPHA for alpha too; RGB results are identical.
+                dst[3] = byte(255.0 * alpha + dst[3] * invAlpha);
             }
-            // Straight-alpha source-over, matching Vulkan. GL historically
-            // uses SRC_ALPHA for alpha too; RGB results are identical.
-            dst[3] = byte(255 * alpha + dst[3] * (1 - alpha));
         }
+        rowEa += deaDy;
+        rowEb += debDy;
+        rowEc += decDy;
     }
 }
 } // namespace zocos

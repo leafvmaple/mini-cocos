@@ -110,6 +110,8 @@ public:
     virtual void onExit();
     virtual void cleanup();
 
+    void scheduleUpdate(int priority = 0);
+    void unscheduleUpdate();
     void schedule(const mstd::string& key, ScheduleCallback callback, float interval = 0.f,
                   int repeat = RepeatForever, float delay = 0.f, int priority = 0);
     void scheduleOnce(const mstd::string& key, ScheduleCallback callback, float delay = 0.f,

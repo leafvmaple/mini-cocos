@@ -64,13 +64,16 @@ public:
     int getAtlasPageCount() const { return static_cast<int>(_atlasPages.size()); }
     int getAtlasWidth() const { return _atlasWidth; }
     int getAtlasHeight() const { return _atlasHeight; }
+    static constexpr int kDefaultMaxAtlasPages = 4;
+    void setMaxAtlasPages(int maxPages) { _maxAtlasPages = mstd::max(1, maxPages); }
+    int getMaxAtlasPages() const { return _maxAtlasPages; }
 
 protected:
     explicit FontAtlas(Director& director);
 
 private:
     struct AtlasPage {
-        mstd::vector<unsigned char> pixels; // RGBA8, top-left origin.
+        mstd::vector<unsigned char> pixels; // A8Unorm (1 byte/pixel), top-left origin.
         TextureHandle texture{};
         int packCursorX = 0;
         int packCursorY = 0;
@@ -88,6 +91,7 @@ private:
     bool allocGlyphRect(int glyphWidth, int glyphHeight, int& outPageIndex, int& outPixelX,
                         int& outPixelY);
     int addNewPage();
+    bool resetAtlasPages();
     bool commitDirtyPages();
     bool uploadPage(AtlasPage& page);
     bool updatePageRegion(AtlasPage& page);
@@ -111,6 +115,7 @@ private:
     mstd::vector<TextureHandle> _atlasTextures; // mirrors _atlasPages[i].texture
     int _atlasWidth = 1024;
     int _atlasHeight = 1024;
+    int _maxAtlasPages = kDefaultMaxAtlasPages;
     mstd::uint32_t _atlasVersion = 0;
 };
 

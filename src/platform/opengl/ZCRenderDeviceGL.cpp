@@ -93,7 +93,10 @@ RenderDeviceGL::~RenderDeviceGL() {
 void RenderDeviceGL::beginFrame(const Mat4& projection, int framebufferWidth,
                                 int framebufferHeight) {
     _projection = projection;
+    _framebufferWidth = framebufferWidth;
+    _framebufferHeight = framebufferHeight;
 
+    glDisable(GL_SCISSOR_TEST);
     glViewport(0, 0, framebufferWidth, framebufferHeight);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -302,6 +305,8 @@ void RenderDeviceGL::drawQuads(const RenderCommand& command) {
                                       command.opacity);
     draw.vertexCount = static_cast<GLsizei>(command.vertices.size());
     draw.mvp = _projection * command.world;
+    draw.hasScissor = command.hasScissor;
+    draw.scissor = command.scissor;
     _pendingDraws.push_back(draw);
 }
 
@@ -358,10 +363,28 @@ void RenderDeviceGL::flushDrawCommands() {
         if (draw.vertexCount == 0 || draw.textureId == 0) {
             continue;
         }
+        if (draw.hasScissor) {
+            const mstd::int64_t x0 = mstd::max<mstd::int64_t>(0, draw.scissor.x);
+            const mstd::int64_t y0 = mstd::max<mstd::int64_t>(0, draw.scissor.y);
+            const mstd::int64_t x1 = mstd::min<mstd::int64_t>(
+                _framebufferWidth, static_cast<mstd::int64_t>(draw.scissor.x) + draw.scissor.width);
+            const mstd::int64_t y1 = mstd::min<mstd::int64_t>(
+                _framebufferHeight,
+                static_cast<mstd::int64_t>(draw.scissor.y) + draw.scissor.height);
+            if (x1 <= x0 || y1 <= y0) {
+                continue;
+            }
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(static_cast<GLint>(x0), static_cast<GLint>(y0),
+                      static_cast<GLsizei>(x1 - x0), static_cast<GLsizei>(y1 - y0));
+        } else {
+            glDisable(GL_SCISSOR_TEST);
+        }
         glUniformMatrix4fv(_spriteLocMvp, 1, GL_FALSE, draw.mvp.data());
         glBindTexture(GL_TEXTURE_2D, draw.textureId);
         glDrawArrays(GL_TRIANGLES, draw.firstVertex, draw.vertexCount);
     }
+    glDisable(GL_SCISSOR_TEST);
 
     _pendingVertices.clear();
     _pendingDraws.clear();

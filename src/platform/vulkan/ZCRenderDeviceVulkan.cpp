@@ -729,6 +729,8 @@ void RenderDeviceVulkan::drawQuads(const RenderCommand& command) {
         appendQuadVertices(command.vertices.data(), command.vertices.size(), command.opacity);
     draw.vertexCount = static_cast<uint32_t>(command.vertices.size());
     draw.mvp = _projection * command.world;
+    draw.hasScissor = command.hasScissor;
+    draw.scissor = command.scissor;
     _pendingDraws.push_back(draw);
 }
 
@@ -799,15 +801,12 @@ void RenderDeviceVulkan::flushDrawCommands() {
     viewport.minDepth = 0.0f;
     viewport.maxDepth = 1.0f;
 
-    VkRect2D scissor{};
-    scissor.offset = {0, 0};
-    scissor.extent = _swapchainExtent;
-
+    const VkRect2D fullScissor{{0, 0}, _swapchainExtent};
     VkBuffer vertexBuffer = _vertexBuffers[_currentFrame];
     VkDeviceSize offsets[] = {0};
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _graphicsPipeline);
     vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-    vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+    vkCmdSetScissor(commandBuffer, 0, 1, &fullScissor);
     vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
 
     for (const PendingDraw& draw : _pendingDraws) {
@@ -818,6 +817,28 @@ void RenderDeviceVulkan::flushDrawCommands() {
         const auto textureIt = _textures.find(draw.textureHandle);
         if (textureIt == _textures.end() || textureIt->second.descriptorSet == VK_NULL_HANDLE) {
             continue;
+        }
+
+        if (draw.hasScissor) {
+            const mstd::int64_t fbW = static_cast<mstd::int64_t>(_swapchainExtent.width);
+            const mstd::int64_t fbH = static_cast<mstd::int64_t>(_swapchainExtent.height);
+            const mstd::int64_t x0 = mstd::max<mstd::int64_t>(0, draw.scissor.x);
+            const mstd::int64_t x1 = mstd::min<mstd::int64_t>(
+                fbW, static_cast<mstd::int64_t>(draw.scissor.x) + draw.scissor.width);
+            const mstd::int64_t yTop =
+                fbH - (static_cast<mstd::int64_t>(draw.scissor.y) + draw.scissor.height);
+            const mstd::int64_t yBottom = fbH - static_cast<mstd::int64_t>(draw.scissor.y);
+            const mstd::int64_t y0 = mstd::max<mstd::int64_t>(0, yTop);
+            const mstd::int64_t y1 = mstd::min<mstd::int64_t>(fbH, yBottom);
+            if (x1 <= x0 || y1 <= y0) {
+                continue;
+            }
+            VkRect2D drawScissor{};
+            drawScissor.offset = {static_cast<int32_t>(x0), static_cast<int32_t>(y0)};
+            drawScissor.extent = {static_cast<uint32_t>(x1 - x0), static_cast<uint32_t>(y1 - y0)};
+            vkCmdSetScissor(commandBuffer, 0, 1, &drawScissor);
+        } else {
+            vkCmdSetScissor(commandBuffer, 0, 1, &fullScissor);
         }
 
         vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelineLayout, 0,

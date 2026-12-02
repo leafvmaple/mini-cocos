@@ -37,6 +37,17 @@ FontAtlas* FontAtlasCache::getFontAtlasTTF(const mstd::string& fontPath, float f
     return atlas;
 }
 
+void FontAtlasCache::removeUnusedFontAtlases() {
+    for (auto it = _atlases.begin(); it != _atlases.end();) {
+        if (it->second && it->second->getReferenceCount() <= 1) {
+            it->second->release();
+            it = _atlases.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
 void FontAtlasCache::removeAllFontAtlas() {
     for (auto& kv : _atlases) {
         kv.second->release();

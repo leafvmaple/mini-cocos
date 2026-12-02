@@ -81,6 +81,7 @@ bool FontAtlas::init(const mstd::string& fontPath, float fontSize) {
         releaseFont();
         return false;
     }
+    _atlasVersion = 1;
 
     // Pre-warm ASCII so the first Label draw does not pay the rasterise cost.
     mstd::u32string ascii;
@@ -98,15 +99,26 @@ bool FontAtlas::init(const mstd::string& fontPath, float fontSize) {
 }
 
 bool FontAtlas::prepareLetterDefinitions(const mstd::u32string& utf32Text) {
-    for (char32_t cp : utf32Text) {
-        if (_letterDefinitions.find(cp) != _letterDefinitions.end()) {
+    bool restartedAfterEviction = false;
+    for (;;) {
+        const mstd::uint32_t versionBefore = _atlasVersion;
+        for (char32_t cp : utf32Text) {
+            if (_letterDefinitions.find(cp) != _letterDefinitions.end()) {
+                continue;
+            }
+            LetterDefinition def;
+            if (!prepareLetterDefinition(cp, def)) {
+                return false;
+            }
+            _letterDefinitions.emplace(cp, def);
+        }
+        // If packing hit _maxAtlasPages and reset the atlas mid-string, re-ensure
+        // earlier characters from this same text are present in the fresh pages.
+        if (_atlasVersion != versionBefore && !restartedAfterEviction) {
+            restartedAfterEviction = true;
             continue;
         }
-        LetterDefinition def;
-        if (!prepareLetterDefinition(cp, def)) {
-            return false;
-        }
-        _letterDefinitions.emplace(cp, def);
+        break;
     }
     if (!commitDirtyPages()) {
         return false;
@@ -234,14 +246,20 @@ bool FontAtlas::allocGlyphRect(int glyphWidth, int glyphHeight, int& outPageInde
         return true;
     }
 
-    // No existing page has room: spin up a new page and place the glyph in
-    // the top-left corner of it.
-    const int newPage = addNewPage();
-    if (newPage < 0) {
+    // No existing page has room: spin up a new page unless we reached the
+    // configured page cap, in which case flush the atlas so live Labels
+    // rebuild only the glyphs they currently need on the next draw.
+    int targetPage = -1;
+    if (static_cast<int>(_atlasPages.size()) < _maxAtlasPages) {
+        targetPage = addNewPage();
+    } else if (resetAtlasPages()) {
+        targetPage = 0;
+    }
+    if (targetPage < 0) {
         return false;
     }
-    AtlasPage& page = _atlasPages[static_cast<mstd::size_t>(newPage)];
-    outPageIndex = newPage;
+    AtlasPage& page = _atlasPages[static_cast<mstd::size_t>(targetPage)];
+    outPageIndex = targetPage;
     outPixelX = kAtlasPadding;
     outPixelY = kAtlasPadding;
     page.packCursorX = paddedWidth;
@@ -263,8 +281,37 @@ int FontAtlas::addNewPage() {
     return static_cast<int>(_atlasPages.size()) - 1;
 }
 
+bool FontAtlas::resetAtlasPages() {
+    auto* device = _director.getRenderDevice();
+    for (mstd::size_t i = 1; i < _atlasPages.size(); ++i) {
+        if (device && _atlasPages[i].texture.isValid()) {
+            device->destroyTexture(_atlasPages[i].texture);
+        }
+    }
+    if (_atlasPages.empty()) {
+        if (addNewPage() < 0) {
+            return false;
+        }
+    } else {
+        _atlasPages.resize(1);
+        _atlasTextures.resize(1);
+        AtlasPage& page = _atlasPages[0];
+        mstd::memset(page.pixels.data(), 0, page.pixels.size());
+        page.packCursorX = 0;
+        page.packCursorY = 0;
+        page.packRowHeight = 0;
+        page.dirty = true;
+        page.dirtyMinX = 0;
+        page.dirtyMinY = 0;
+        page.dirtyMaxX = _atlasWidth;
+        page.dirtyMaxY = _atlasHeight;
+    }
+    _letterDefinitions.clear();
+    _atlasVersion += 1;
+    return true;
+}
+
 bool FontAtlas::commitDirtyPages() {
-    bool anyUploaded = false;
     for (mstd::size_t i = 0; i < _atlasPages.size(); ++i) {
         AtlasPage& page = _atlasPages[i];
         if (!page.dirty && page.texture.isValid()) {
@@ -273,6 +320,9 @@ bool FontAtlas::commitDirtyPages() {
         // First-time upload for a freshly created page: createTexture.
         // Subsequent dirty rects only patch the existing texture so we keep
         // the GPU handle stable across frames and avoid full re-uploads.
+        // Existing glyph UVs remain valid on incremental appends, so
+        // `_atlasVersion` only increments when `resetAtlasPages()` invalidates
+        // previously cached definitions.
         if (!page.texture.isValid()) {
             if (!uploadPage(page)) {
                 return false;
@@ -283,10 +333,6 @@ bool FontAtlas::commitDirtyPages() {
             }
         }
         _atlasTextures[i] = page.texture;
-        anyUploaded = true;
-    }
-    if (anyUploaded) {
-        _atlasVersion += 1;
     }
     return true;
 }

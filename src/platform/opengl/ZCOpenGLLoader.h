@@ -19,6 +19,7 @@ using GLbitfield = unsigned int;
 #define GL_TRIANGLES 0x0004
 #define GL_TEXTURE_2D 0x0DE1
 #define GL_BLEND 0x0BE2
+#define GL_SCISSOR_TEST 0x0C11
 #define GL_SRC_ALPHA 0x0302
 #define GL_ONE_MINUS_SRC_ALPHA 0x0303
 #define GL_ARRAY_BUFFER 0x8892
@@ -54,6 +55,8 @@ extern void (*glClearColor)(GLfloat, GLfloat, GLfloat, GLfloat);
 extern void (*glViewport)(GLint, GLint, GLsizei, GLsizei);
 extern void (*glClear)(GLbitfield);
 extern void (*glEnable)(GLenum);
+extern void (*glDisable)(GLenum);
+extern void (*glScissor)(GLint, GLint, GLsizei, GLsizei);
 extern void (*glBlendFunc)(GLenum, GLenum);
 extern void (*glGenVertexArrays)(GLsizei, GLuint*);
 extern void (*glBindVertexArray)(GLuint);

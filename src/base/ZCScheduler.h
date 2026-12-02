@@ -42,6 +42,42 @@ private:
         bool paused = false;
     };
 
+    template <typename Fn>
+    void forEachEntry(Fn&& fn) {
+        for (auto& entry : _entries) {
+            fn(entry);
+        }
+        for (auto& entry : _pendingEntries) {
+            fn(entry);
+        }
+    }
+
+    template <typename Fn>
+    void forEachEntry(Fn&& fn) const {
+        for (const auto& entry : _entries) {
+            fn(entry);
+        }
+        for (const auto& entry : _pendingEntries) {
+            fn(entry);
+        }
+    }
+
+    template <typename Pred>
+    void cancelOrEraseMatching(Pred&& pred) {
+        if (_updating) {
+            forEachEntry([&pred](Entry& entry) {
+                if (pred(entry)) {
+                    entry.cancelled = true;
+                }
+            });
+            return;
+        }
+        _entries.erase(mstd::remove_if(_entries.begin(), _entries.end(), pred), _entries.end());
+        _pendingEntries.erase(
+            mstd::remove_if(_pendingEntries.begin(), _pendingEntries.end(), pred),
+            _pendingEntries.end());
+    }
+
     void mergePendingEntries();
     void sortEntriesIfNeeded();
 

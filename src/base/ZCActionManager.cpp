@@ -26,16 +26,11 @@ void ActionManager::addAction(Action* action, Node* target) {
 }
 
 void ActionManager::removeAction(Action* action) {
-    for (auto& entry : _entries) {
+    forEachEntry([action](Entry& entry) {
         if (entry.action == action) {
             entry.removed = true;
         }
-    }
-    for (auto& entry : _pendingEntries) {
-        if (entry.action == action) {
-            entry.removed = true;
-        }
-    }
+    });
 
     if (!_updating && !_compacting) {
         compactEntries();
@@ -47,23 +42,11 @@ void ActionManager::removeActionByTag(int tag, Node* target) {
         return;
     }
 
-    bool found = false;
-    for (auto& entry : _entries) {
-        if (!entry.removed && entry.target == target && entry.action &&
-            entry.action->getTag() == tag) {
-            entry.removed = true;
-            found = true;
-            break;
-        }
-    }
-    if (!found) {
-        for (auto& entry : _pendingEntries) {
-            if (!entry.removed && entry.target == target && entry.action &&
-                entry.action->getTag() == tag) {
-                entry.removed = true;
-                break;
-            }
-        }
+    if (Entry* match = findFirstEntry([tag, target](const Entry& entry) {
+            return !entry.removed && entry.target == target && entry.action &&
+                   entry.action->getTag() == tag;
+        })) {
+        match->removed = true;
     }
 
     if (!_updating && !_compacting) {
@@ -76,18 +59,12 @@ void ActionManager::removeAllActionsByTag(int tag, Node* target) {
         return;
     }
 
-    for (auto& entry : _entries) {
+    forEachEntry([tag, target](Entry& entry) {
         if (!entry.removed && entry.target == target && entry.action &&
             entry.action->getTag() == tag) {
             entry.removed = true;
         }
-    }
-    for (auto& entry : _pendingEntries) {
-        if (!entry.removed && entry.target == target && entry.action &&
-            entry.action->getTag() == tag) {
-            entry.removed = true;
-        }
-    }
+    });
 
     if (!_updating && !_compacting) {
         compactEntries();
@@ -95,16 +72,11 @@ void ActionManager::removeAllActionsByTag(int tag, Node* target) {
 }
 
 void ActionManager::removeAllActionsFromTarget(Node* target) {
-    for (auto& entry : _entries) {
+    forEachEntry([target](Entry& entry) {
         if (entry.target == target) {
             entry.removed = true;
         }
-    }
-    for (auto& entry : _pendingEntries) {
-        if (entry.target == target) {
-            entry.removed = true;
-        }
-    }
+    });
 
     if (!_updating && !_compacting) {
         compactEntries();
@@ -112,12 +84,7 @@ void ActionManager::removeAllActionsFromTarget(Node* target) {
 }
 
 void ActionManager::removeAllActions() {
-    for (auto& entry : _entries) {
-        entry.removed = true;
-    }
-    for (auto& entry : _pendingEntries) {
-        entry.removed = true;
-    }
+    forEachEntry([](Entry& entry) { entry.removed = true; });
 
     if (!_updating && !_compacting) {
         compactEntries();
@@ -129,19 +96,11 @@ Action* ActionManager::getActionByTag(int tag, const Node* target) const {
         return nullptr;
     }
 
-    for (const auto& entry : _entries) {
-        if (!entry.removed && entry.target == target && entry.action &&
-            entry.action->getTag() == tag) {
-            return entry.action;
-        }
-    }
-    for (const auto& entry : _pendingEntries) {
-        if (!entry.removed && entry.target == target && entry.action &&
-            entry.action->getTag() == tag) {
-            return entry.action;
-        }
-    }
-    return nullptr;
+    const Entry* match = findFirstEntry([tag, target](const Entry& entry) {
+        return !entry.removed && entry.target == target && entry.action &&
+               entry.action->getTag() == tag;
+    });
+    return match ? match->action : nullptr;
 }
 
 mstd::size_t ActionManager::getNumberOfRunningActionsInTarget(const Node* target) const {
@@ -150,16 +109,11 @@ mstd::size_t ActionManager::getNumberOfRunningActionsInTarget(const Node* target
     }
 
     mstd::size_t count = 0;
-    for (const auto& entry : _entries) {
+    forEachEntry([target, &count](const Entry& entry) {
         if (!entry.removed && entry.target == target && entry.action) {
             ++count;
         }
-    }
-    for (const auto& entry : _pendingEntries) {
-        if (!entry.removed && entry.target == target && entry.action) {
-            ++count;
-        }
-    }
+    });
     return count;
 }
 
@@ -170,18 +124,12 @@ mstd::size_t ActionManager::getNumberOfRunningActionsInTargetByTag(const Node* t
     }
 
     mstd::size_t count = 0;
-    for (const auto& entry : _entries) {
+    forEachEntry([target, tag, &count](const Entry& entry) {
         if (!entry.removed && entry.target == target && entry.action &&
             entry.action->getTag() == tag) {
             ++count;
         }
-    }
-    for (const auto& entry : _pendingEntries) {
-        if (!entry.removed && entry.target == target && entry.action &&
-            entry.action->getTag() == tag) {
-            ++count;
-        }
-    }
+    });
     return count;
 }
 
@@ -190,16 +138,11 @@ void ActionManager::pauseTarget(Node* target) {
         return;
     }
 
-    for (auto& entry : _entries) {
+    forEachEntry([target](Entry& entry) {
         if (!entry.removed && entry.target == target) {
             entry.paused = true;
         }
-    }
-    for (auto& entry : _pendingEntries) {
-        if (!entry.removed && entry.target == target) {
-            entry.paused = true;
-        }
-    }
+    });
 }
 
 void ActionManager::resumeTarget(Node* target) {
@@ -207,16 +150,11 @@ void ActionManager::resumeTarget(Node* target) {
         return;
     }
 
-    for (auto& entry : _entries) {
+    forEachEntry([target](Entry& entry) {
         if (!entry.removed && entry.target == target) {
             entry.paused = false;
         }
-    }
-    for (auto& entry : _pendingEntries) {
-        if (!entry.removed && entry.target == target) {
-            entry.paused = false;
-        }
-    }
+    });
 }
 
 bool ActionManager::isTargetPaused(const Node* target) const {
@@ -224,17 +162,9 @@ bool ActionManager::isTargetPaused(const Node* target) const {
         return false;
     }
 
-    for (const auto& entry : _entries) {
-        if (!entry.removed && entry.target == target && entry.paused) {
-            return true;
-        }
-    }
-    for (const auto& entry : _pendingEntries) {
-        if (!entry.removed && entry.target == target && entry.paused) {
-            return true;
-        }
-    }
-    return false;
+    return findFirstEntry([target](const Entry& entry) {
+               return !entry.removed && entry.target == target && entry.paused;
+           }) != nullptr;
 }
 
 void ActionManager::update(float dt) {
@@ -266,16 +196,11 @@ void ActionManager::update(float dt) {
 
 mstd::size_t ActionManager::getRunningActionCount() const {
     mstd::size_t count = 0;
-    for (const auto& entry : _entries) {
+    forEachEntry([&count](const Entry& entry) {
         if (!entry.removed && entry.target && entry.action) {
             ++count;
         }
-    }
-    for (const auto& entry : _pendingEntries) {
-        if (!entry.removed && entry.target && entry.action) {
-            ++count;
-        }
-    }
+    });
     return count;
 }
 
@@ -302,29 +227,25 @@ void ActionManager::mergePendingEntries() {
     _pendingEntries.clear();
 }
 
+void ActionManager::compactVector(mstd::vector<Entry>& entries) {
+    for (auto it = entries.begin(); it != entries.end();) {
+        if (it->removed || !it->target || !it->action) {
+            releaseEntry(*it);
+            it = entries.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
 void ActionManager::compactEntries() {
     if (_compacting) {
         return;
     }
 
     _compacting = true;
-    for (auto it = _entries.begin(); it != _entries.end();) {
-        if (it->removed || !it->target || !it->action) {
-            releaseEntry(*it);
-            it = _entries.erase(it);
-        } else {
-            ++it;
-        }
-    }
-
-    for (auto it = _pendingEntries.begin(); it != _pendingEntries.end();) {
-        if (it->removed || !it->target || !it->action) {
-            releaseEntry(*it);
-            it = _pendingEntries.erase(it);
-        } else {
-            ++it;
-        }
-    }
+    compactVector(_entries);
+    compactVector(_pendingEntries);
     _compacting = false;
 }
 

@@ -31,7 +31,9 @@ public:
 
     FontAtlas* getFontAtlasTTF(const mstd::string& fontPath, float fontSize);
 
+    void removeUnusedFontAtlases();
     void removeAllFontAtlas();
+    mstd::size_t getCachedAtlasCount() const { return _atlases.size(); }
 
 private:
     static mstd::string makeKey(const mstd::string& fontPath, float fontSize);

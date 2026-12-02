@@ -569,3 +569,48 @@ ZC_TEST(director_finishes_incoming_lifecycle_after_fade_transition) {
     incoming->release();
     incomingChild->release();
 }
+
+ZC_TEST(node_schedule_update_is_opt_in_during_main_loop) {
+    class UpdateCounterNode final : public Node {
+    public:
+        explicit UpdateCounterNode(mstd::vector<int>& log, int id) : _log(log), _id(id) {}
+        void update(float) override { _log.push_back(_id); }
+
+    private:
+        mstd::vector<int>& _log;
+        int _id = 0;
+    };
+
+    Director& director = Director::getInstance();
+    director.shutdown();
+    ZC_CHECK(director.init(320, 180, "headless"));
+
+    mstd::vector<int> log;
+    auto* scene = new RecordingScene();
+    auto* idleNode = new UpdateCounterNode(log, 0);
+    auto* highPriority = new UpdateCounterNode(log, 1);
+    auto* lowPriority = new UpdateCounterNode(log, 2);
+    scene->addChild(idleNode);
+    scene->addChild(lowPriority);
+    scene->addChild(highPriority);
+    lowPriority->scheduleUpdate(10);
+    highPriority->scheduleUpdate(-5);
+    director.runWithScene(scene);
+
+    ZC_CHECK(director.mainLoop());
+    ZC_CHECK_EQ(log.size(), static_cast<mstd::size_t>(2));
+    ZC_CHECK_EQ(log[0], 1);
+    ZC_CHECK_EQ(log[1], 2);
+
+    log.clear();
+    highPriority->unscheduleUpdate();
+    ZC_CHECK(director.mainLoop());
+    ZC_CHECK_EQ(log.size(), static_cast<mstd::size_t>(1));
+    ZC_CHECK_EQ(log[0], 2);
+
+    director.shutdown();
+    scene->release();
+    idleNode->release();
+    highPriority->release();
+    lowPriority->release();
+}

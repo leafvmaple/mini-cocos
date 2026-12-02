@@ -10,6 +10,7 @@ namespace zocos {
 
 namespace {
 mstd::size_t sGlobalOrderOfArrival = 1;
+constexpr const char* kNodeUpdateScheduleKey = "__zocos_node_update__";
 
 template <typename Fn>
 void forEachChildSafe(const mstd::vector<Node*>& children, const Node* expectedParent, Fn&& fn) {
@@ -94,6 +95,13 @@ void Node::cleanup() {
     unscheduleAllCallbacks();
     forEachChildSafe(_children, this, [](Node* child) { child->cleanup(); });
 }
+
+void Node::scheduleUpdate(int priority) {
+    schedule(
+        kNodeUpdateScheduleKey, [this](float dt) { update(dt); }, 0.f, RepeatForever, 0.f, priority);
+}
+
+void Node::unscheduleUpdate() { unschedule(kNodeUpdateScheduleKey); }
 
 void Node::schedule(const mstd::string& key, ScheduleCallback callback, float interval, int repeat,
                     float delay, int priority) {

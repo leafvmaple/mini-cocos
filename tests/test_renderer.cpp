@@ -15,6 +15,9 @@ struct FakeDevice : public RenderDevice {
     mstd::vector<mstd::size_t> drawVertexCounts;
     mstd::vector<float> drawOpacities;
     mstd::vector<mstd::uint8_t> firstVertexAlphas;
+    mstd::vector<mstd::vector<mstd::uint8_t>> vertexAlphasPerDraw;
+    mstd::vector<bool> drawHasScissor;
+    mstd::vector<ScissorRect> drawScissors;
 
     void beginFrame(const Mat4&, int, int) override { ++beginFrames; }
     void submit(const RenderCommand& command) override {
@@ -22,6 +25,14 @@ struct FakeDevice : public RenderDevice {
         drawVertexCounts.push_back(command.vertices.size());
         drawOpacities.push_back(command.opacity);
         firstVertexAlphas.push_back(command.vertices.empty() ? 0 : command.vertices[0].color.a);
+        mstd::vector<mstd::uint8_t> alphas;
+        alphas.reserve(command.vertices.size());
+        for (const auto& v : command.vertices) {
+            alphas.push_back(v.color.a);
+        }
+        vertexAlphasPerDraw.push_back(mstd::move(alphas));
+        drawHasScissor.push_back(command.hasScissor);
+        drawScissors.push_back(command.scissor);
     }
     void endFrame() override { ++endFrames; }
 
@@ -209,8 +220,46 @@ ZC_TEST(renderer_global_opacity_applies_to_quads_and_sprites) {
     renderer.flush(device, 800, 600);
     renderer.endFrame();
 
-    ZC_CHECK_EQ(device.drawOpacities.size(), static_cast<mstd::size_t>(2));
-    ZC_CHECK_NEAR(device.drawOpacities[0], 0.4f, 1e-5);
-    ZC_CHECK_EQ(device.firstVertexAlphas[1], static_cast<mstd::uint8_t>(64));
+    // Both paths fold opacity into vertex alpha and merge into one draw call.
+    ZC_CHECK_EQ(device.drawOpacities.size(), static_cast<mstd::size_t>(1));
+    ZC_CHECK_NEAR(device.drawOpacities[0], 1.f, 1e-5);
+    ZC_CHECK_EQ(device.drawVertexCounts[0], static_cast<mstd::size_t>(12));
+    ZC_CHECK_EQ(device.vertexAlphasPerDraw[0][0], static_cast<mstd::uint8_t>(102));
+    ZC_CHECK_EQ(device.vertexAlphasPerDraw[0][6], static_cast<mstd::uint8_t>(64));
     ZC_CHECK_NEAR(renderer.getGlobalOpacity(), 1.f, 1e-5);
+}
+
+ZC_TEST(renderer_scissor_stack_intersects_and_splits_batches) {
+    Renderer renderer;
+    FakeDevice device;
+    TextureHandle tex{11};
+
+    renderer.beginFrame(Mat4::identity());
+    renderer.addDrawSprite(Mat4::identity(), Size{10.f, 10.f}, tex, 1.f);
+    renderer.pushScissor(ScissorRect{10, 20, 100, 80});
+    renderer.addDrawSprite(Mat4::identity(), Size{10.f, 10.f}, tex, 1.f);
+    renderer.pushScissor(ScissorRect{50, 10, 100, 50});
+    // Intersection of [10..110, 20..100] and [50..150, 10..60] is [50..110, 20..60].
+    ZC_CHECK(renderer.hasActiveScissor());
+    ZC_CHECK_EQ(renderer.getActiveScissor().x, 50);
+    ZC_CHECK_EQ(renderer.getActiveScissor().y, 20);
+    ZC_CHECK_EQ(renderer.getActiveScissor().width, 60);
+    ZC_CHECK_EQ(renderer.getActiveScissor().height, 40);
+    renderer.addDrawSprite(Mat4::identity(), Size{10.f, 10.f}, tex, 1.f);
+    renderer.addDrawSprite(Mat4::identity(), Size{10.f, 10.f}, tex, 1.f);
+    renderer.popScissor();
+    renderer.popScissor();
+    ZC_CHECK(!renderer.hasActiveScissor());
+    renderer.flush(device, 800, 600);
+    renderer.endFrame();
+
+    ZC_CHECK_EQ(device.drawVertexCounts.size(), static_cast<mstd::size_t>(3));
+    ZC_CHECK(!device.drawHasScissor[0]);
+    ZC_CHECK(device.drawHasScissor[1]);
+    ZC_CHECK_EQ(device.drawScissors[1].x, 10);
+    ZC_CHECK_EQ(device.drawScissors[1].width, 100);
+    ZC_CHECK(device.drawHasScissor[2]);
+    ZC_CHECK_EQ(device.drawScissors[2].x, 50);
+    ZC_CHECK_EQ(device.drawScissors[2].width, 60);
+    ZC_CHECK_EQ(device.drawVertexCounts[2], static_cast<mstd::size_t>(12));
 }

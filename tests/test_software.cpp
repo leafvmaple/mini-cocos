@@ -251,3 +251,37 @@ ZC_TEST(software_rgba_subrectangle_and_uv_clamping) {
     ZC_CHECK_EQ(pixel(d, 3, 3)[0], 12);
     ZC_CHECK_EQ(pixel(d, 3, 3)[1], 34);
 }
+
+ZC_TEST(software_scissor_and_dirty_rect_clip_clear_and_rasterization) {
+    SoftwareRenderDevice d;
+    auto red = solid(d, {255, 0, 0, 255});
+    auto green = solid(d, {0, 255, 0, 255});
+
+    // Full-frame draw of red across 4x4.
+    d.setClearColor({0, 0, 0, 255});
+    d.beginFrame(projection(4, 4), 4, 4);
+    d.submit(quad(red, 0, 0, 4, 4));
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 255);
+    ZC_CHECK_EQ(pixel(d, 3, 3)[0], 255);
+
+    // Scissor bottom-left (x=1, y=0, w=2, h=2) -> TopLeft rows y=2..3, cols x=1..2.
+    auto greenCmd = quad(green, 0, 0, 4, 4);
+    greenCmd.hasScissor = true;
+    greenCmd.scissor = ScissorRect{1, 0, 2, 2};
+    d.submit(greenCmd);
+    ZC_CHECK_EQ(pixel(d, 1, 2)[1], 255);
+    ZC_CHECK_EQ(pixel(d, 2, 3)[1], 255);
+    ZC_CHECK_EQ(pixel(d, 0, 2)[0], 255); // left of scissor stays red
+    ZC_CHECK_EQ(pixel(d, 1, 1)[0], 255); // above scissor stays red
+
+    // Dirty rect restricts beginFrame clear and subsequent draws to (x=0, y=2, w=2, h=2)
+    // which is TopLeft rows y=0..1, cols x=0..1; pixels outside remain untouched.
+    d.setClearColor({10, 20, 30, 255});
+    d.setDirtyRect(ScissorRect{0, 2, 2, 2});
+    d.beginFrame(projection(4, 4), 4, 4);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 10);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[2], 30);
+    ZC_CHECK_EQ(pixel(d, 1, 2)[1], 255); // outside dirty rect preserved
+    ZC_CHECK_EQ(pixel(d, 3, 0)[0], 255); // outside dirty rect preserved
+    d.clearDirtyRect();
+}

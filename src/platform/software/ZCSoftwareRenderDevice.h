@@ -45,6 +45,16 @@ public:
     // Borrowed storage retains its caller-defined lifetime. Empty on skipped frames.
     PixelBuffer getOutputBuffer() const { return _frameReady ? _output : PixelBuffer{}; }
     void setClearColor(Color4B color) { _clearColor = color; }
+    // Restricts both beginFrame() clear and submit() rasterization to a
+    // bottom-left framebuffer pixel rect for partial-screen UI repaints.
+    void setDirtyRect(const ScissorRect& rect) {
+        _dirtyRect = rect;
+        _hasDirtyRect = true;
+    }
+    void clearDirtyRect() {
+        _dirtyRect = {};
+        _hasDirtyRect = false;
+    }
     mstd::size_t getTextureCount() const { return _textures.size(); }
 
     void beginFrame(const Mat4& projection, int width, int height) override;
@@ -67,8 +77,18 @@ private:
     struct Vertex {
         double x, y, u, v, r, g, b, a;
     };
-    void drawTriangle(Vertex a, Vertex b, Vertex c, const Texture& texture);
-    void rasterize(Vertex a, Vertex b, Vertex c, const Texture& texture);
+    struct ClipBounds {
+        int x0 = 0;
+        int y0 = 0;
+        int x1 = 0;
+        int y1 = 0;
+        bool empty() const { return x0 >= x1 || y0 >= y1; }
+    };
+    ClipBounds resolveTopLeftBounds(const ScissorRect& rect) const;
+    static ClipBounds intersectBounds(const ClipBounds& a, const ClipBounds& b);
+    void drawTriangle(Vertex a, Vertex b, Vertex c, const Texture& texture,
+                      const ClipBounds& clip);
+    void rasterize(Vertex a, Vertex b, Vertex c, const Texture& texture, const ClipBounds& clip);
     static bool validBuffer(const PixelBuffer& buffer);
     static bool validUpload(int width, int height, int bpp, const TextureUploadData& data);
 
@@ -79,6 +99,8 @@ private:
     PixelBufferPresenter* _presenter = nullptr; // borrowed, outlives device
     Mat4 _projection = Mat4::identity();
     Color4B _clearColor{31, 31, 38, 255};
+    ScissorRect _dirtyRect{};
+    bool _hasDirtyRect = false;
     bool _borrowed = false;
     bool _frameReady = false;
 };

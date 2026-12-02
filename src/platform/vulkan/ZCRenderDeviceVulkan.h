@@ -37,6 +37,8 @@ private:
         uint32_t firstVertex = 0;
         uint32_t vertexCount = 0;
         Mat4 mvp = Mat4::identity();
+        bool hasScissor = false;
+        ScissorRect scissor{};
     };
 
     struct TextureResource {

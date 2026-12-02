@@ -37,13 +37,27 @@ struct QuadVertex {
     Color4B color{};
 };
 
+// Framebuffer-space clip rectangle in bottom-left pixel coordinates, matching
+// the engine's Y-up 2D orthographic projection and glScissor.
+struct ScissorRect {
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+
+    bool operator==(const ScissorRect& other) const {
+        return x == other.x && y == other.y && width == other.width && height == other.height;
+    }
+    bool operator!=(const ScissorRect& other) const { return !(*this == other); }
+};
+
 // The renderer speaks a single batchable primitive: a list of triangles (6
 // vertices per quad) sharing one texture and opacity, drawn in the space given
 // by `world`. Sprites and Labels both lower to this. flush() stably sorts by
 // `sortKey` (preserving submission order within the same key) and merges
-// adjacent compatible commands within the same render layer, pre-transforming
-// vertices into world space and leaving `world` identity so each contiguous
-// batch issues as one draw.
+// adjacent compatible commands within the same render layer and scissor rect,
+// pre-transforming vertices into world space and leaving `world` identity so
+// each contiguous batch issues as one draw.
 struct RenderCommand {
     RenderSortKey sortKey = 0;
     mstd::uint32_t submissionIndex = 0;
@@ -51,6 +65,8 @@ struct RenderCommand {
     TextureHandle texture{};
     mstd::vector<QuadVertex> vertices;
     float opacity = 1.f;
+    bool hasScissor = false;
+    ScissorRect scissor{};
 };
 
 inline RenderSortKey makeRenderSortKey(RenderLayer layer, mstd::uint16_t globalZOrder,
