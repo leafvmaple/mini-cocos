@@ -1,6 +1,7 @@
 #pragma once
 
 #include "base/ZCRef.h"
+#include "base/ZCRenderCommand.h"
 #include "math/ZCMath.h"
 #include "base/ZCStd.h"
 
@@ -77,6 +78,16 @@ public:
 
     void setLocalZOrder(int localZOrder);
     int getLocalZOrder() const { return _localZOrder; }
+
+    virtual void setGlobalZOrder(int globalZOrder);
+    int getGlobalZOrder() const { return _globalZOrder; }
+
+    virtual void setRenderPass(RenderPass pass);
+    RenderPass getRenderPass() const { return _renderPass; }
+
+    RenderSortKey getRenderSortKey(mstd::uint32_t material = 0) const {
+        return makeRenderSortKey(_renderPass, encodeRenderLayer(_globalZOrder), material);
+    }
 
     bool isRunning() const { return _running; }
     bool isTransitionFinished() const { return _transitionFinished; }
@@ -161,6 +172,8 @@ protected:
     float _opacity = 1.f;
     int _tag = -1;
     int _localZOrder = 0;
+    int _globalZOrder = 0;
+    RenderPass _renderPass = kDefaultRenderPass;
     mstd::size_t _orderOfArrival = 0;
     bool _reorderChildDirty = false;
 
@@ -168,6 +181,9 @@ protected:
     // getNodeToParentTransform() recomputes only when something actually moved.
     mutable Mat4 _localMatrix = Mat4::identity();
     mutable bool _transformDirty = true;
+
+private:
+    void detachChild(Node* child, bool cleanup);
 };
 
 } // namespace zocos

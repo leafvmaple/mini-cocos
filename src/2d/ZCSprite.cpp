@@ -155,8 +155,7 @@ void Sprite::draw(Renderer& renderer, const Mat4& world) {
         uvRect = toUvRectTopLeft(_textureRect, _texturePixelSize);
     }
 
-    const RenderSortKey sortKey = makeRenderSortKey(0, 0, _texture.value);
-    renderer.addDrawSprite(world, _contentSize, _texture, uvRect, getOpacity(), sortKey);
+    renderer.addDrawSprite(world, _contentSize, _texture, uvRect, getOpacity(), getRenderSortKey());
 }
 
 } // namespace zocos

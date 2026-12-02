@@ -134,3 +134,109 @@ ZC_TEST(node_finds_and_removes_children_by_tag) {
     ZC_CHECK_EQ(second.getParent(), nullptr);
     ZC_CHECK(parent.getChildren().empty());
 }
+
+ZC_TEST(node_remove_child_handles_invalid_args_and_reentrant_on_exit) {
+    class ReentrantExitNode final : public Node {
+    public:
+        Node* siblingToRemove = nullptr;
+        Node* siblingToAdd = nullptr;
+        Node* parentSeenInOnExit = nullptr;
+        int onExitCalls = 0;
+
+        void onExit() override {
+            ++onExitCalls;
+            parentSeenInOnExit = getParent();
+            if (parentSeenInOnExit && siblingToRemove) {
+                parentSeenInOnExit->removeChild(siblingToRemove);
+            }
+            if (parentSeenInOnExit && siblingToAdd) {
+                parentSeenInOnExit->addChild(siblingToAdd);
+            }
+            Node::onExit();
+        }
+    };
+
+    mstd::vector<int> drawOrder;
+    RecordingNode parent(0, drawOrder);
+    RecordingNode otherParent(10, drawOrder);
+    RecordingNode foreignChild(11, drawOrder);
+    RecordingNode sibling(1, drawOrder);
+    RecordingNode replacement(2, drawOrder);
+    ReentrantExitNode target;
+    target.siblingToRemove = &sibling;
+    target.siblingToAdd = &replacement;
+
+    otherParent.addChild(&foreignChild);
+    parent.addChild(&sibling);
+    parent.addChild(&target);
+    parent.onEnter();
+
+    parent.removeChild(nullptr);
+    parent.removeChild(&foreignChild);
+    ZC_CHECK_EQ(foreignChild.getParent(), &otherParent);
+    ZC_CHECK_EQ(parent.getChildren().size(), static_cast<mstd::size_t>(2));
+
+    parent.removeChild(&target);
+    ZC_CHECK_EQ(target.onExitCalls, 1);
+    ZC_CHECK_EQ(target.parentSeenInOnExit, &parent);
+    ZC_CHECK_EQ(target.getParent(), nullptr);
+    ZC_CHECK_EQ(sibling.getParent(), nullptr);
+    ZC_CHECK_EQ(replacement.getParent(), &parent);
+    ZC_CHECK_EQ(parent.getChildren().size(), static_cast<mstd::size_t>(1));
+    ZC_CHECK_EQ(parent.getChildren()[0], &replacement);
+
+    parent.removeAllChildren();
+    otherParent.removeAllChildren();
+}
+
+ZC_TEST(node_remove_all_children_handles_reentrant_on_exit_and_reparenting) {
+    class ReentrantExitNode final : public Node {
+    public:
+        Node* childToAddOnParent = nullptr;
+        Node* siblingToReparent = nullptr;
+        Node* newParentForSibling = nullptr;
+
+        void onExit() override {
+            if (Node* parent = getParent()) {
+                if (childToAddOnParent) {
+                    parent->addChild(childToAddOnParent);
+                }
+            }
+            if (newParentForSibling && siblingToReparent) {
+                newParentForSibling->addChild(siblingToReparent);
+            }
+            Node::onExit();
+        }
+    };
+
+    mstd::vector<int> drawOrder;
+    RecordingNode parent(0, drawOrder);
+    RecordingNode otherParent(10, drawOrder);
+    RecordingNode addedDuringExit(1, drawOrder);
+    RecordingNode reparentedSibling(2, drawOrder);
+    ReentrantExitNode first;
+    first.childToAddOnParent = &addedDuringExit;
+    first.siblingToReparent = &reparentedSibling;
+    first.newParentForSibling = &otherParent;
+
+    parent.addChild(&first);
+    parent.addChild(&reparentedSibling);
+    parent.onEnter();
+    otherParent.onEnter();
+
+    parent.removeAllChildrenWithCleanup(true);
+
+    ZC_CHECK_EQ(first.getParent(), nullptr);
+    ZC_CHECK_EQ(first.getReferenceCount(), static_cast<unsigned int>(1));
+    ZC_CHECK_EQ(addedDuringExit.getParent(), &parent);
+    ZC_CHECK_EQ(parent.getChildren().size(), static_cast<mstd::size_t>(1));
+    ZC_CHECK_EQ(parent.getChildren()[0], &addedDuringExit);
+    ZC_CHECK_EQ(reparentedSibling.getParent(), &otherParent);
+    ZC_CHECK_EQ(reparentedSibling.getReferenceCount(), static_cast<unsigned int>(2));
+    ZC_CHECK_EQ(otherParent.getChildren().size(), static_cast<mstd::size_t>(1));
+    ZC_CHECK_EQ(otherParent.getChildren()[0], &reparentedSibling);
+
+    parent.removeAllChildren();
+    otherParent.removeAllChildren();
+    ZC_CHECK_EQ(reparentedSibling.getReferenceCount(), static_cast<unsigned int>(1));
+}

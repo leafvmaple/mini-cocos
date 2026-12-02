@@ -169,6 +169,24 @@ void Node::setLocalZOrder(int localZOrder) {
     }
 }
 
+void Node::setGlobalZOrder(int globalZOrder) {
+    if (_globalZOrder == globalZOrder) {
+        return;
+    }
+
+    _globalZOrder = globalZOrder;
+    Director::getInstance().getEventDispatcher().setDirtyForNode(this);
+}
+
+void Node::setRenderPass(RenderPass pass) {
+    if (_renderPass == pass) {
+        return;
+    }
+
+    _renderPass = pass;
+    Director::getInstance().getEventDispatcher().setDirtyForNode(this);
+}
+
 void Node::sortAllChildren() {
     if (!_reorderChildDirty) {
         return;
@@ -196,7 +214,8 @@ void Node::addChild(Node* child, int localZOrder) {
         return;
     }
 
-    // Keep child alive while it is detached from the old parent.
+    // Retain upfront both to keep child alive while detaching from any old parent
+    // and to transfer ownership into this node's _children list.
     child->retain();
     if (child->_parent) {
         child->_parent->removeChild(child, false);
@@ -205,9 +224,7 @@ void Node::addChild(Node* child, int localZOrder) {
     child->_parent = this;
     child->_localZOrder = localZOrder;
     child->_orderOfArrival = sGlobalOrderOfArrival++;
-    child->retain();
     _children.push_back(child);
-    child->release();
     _reorderChildDirty = true;
 
     if (_running) {
@@ -248,22 +265,34 @@ Node* Node::getChildByTag(int tag) const {
     return nullptr;
 }
 
-void Node::removeChild(Node* child, bool cleanup) {
-    for (auto it = _children.begin(); it != _children.end(); ++it) {
-        if (*it == child) {
-            if (_running && (*it)->isRunning()) {
-                (*it)->onExitTransitionDidStart();
-                (*it)->onExit();
-            }
-            if (cleanup) {
-                (*it)->cleanup();
-            }
-            (*it)->_parent = nullptr;
-            (*it)->release();
-            _children.erase(it);
-            return;
+void Node::detachChild(Node* child, bool cleanup) {
+    if (child->_parent == this) {
+        if (_running && child->isRunning()) {
+            child->onExitTransitionDidStart();
+            child->onExit();
+        }
+        if (cleanup && child->_parent == this) {
+            child->cleanup();
+        }
+        if (child->_parent == this) {
+            child->_parent = nullptr;
         }
     }
+    child->release();
+}
+
+void Node::removeChild(Node* child, bool cleanup) {
+    if (!child || child->_parent != this) {
+        return;
+    }
+
+    auto it = mstd::find(_children.begin(), _children.end(), child);
+    if (it == _children.end()) {
+        return;
+    }
+
+    _children.erase(it);
+    detachChild(child, cleanup);
 }
 
 void Node::removeChildByTag(int tag, bool cleanup) {
@@ -275,18 +304,11 @@ void Node::removeChildByTag(int tag, bool cleanup) {
 void Node::removeAllChildren() { removeAllChildrenWithCleanup(true); }
 
 void Node::removeAllChildrenWithCleanup(bool cleanup) {
-    for (auto* child : _children) {
-        if (_running && child->isRunning()) {
-            child->onExitTransitionDidStart();
-            child->onExit();
-        }
-        if (cleanup) {
-            child->cleanup();
-        }
-        child->_parent = nullptr;
-        child->release();
-    }
+    mstd::vector<Node*> children = mstd::move(_children);
     _children.clear();
+    for (auto* child : children) {
+        detachChild(child, cleanup);
+    }
 }
 
 void Node::removeFromParent() { removeFromParentAndCleanup(true); }

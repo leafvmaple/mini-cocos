@@ -115,6 +115,20 @@ bool Button::setFontAtlas(FontAtlas* fontAtlas) {
     return _titleLabel->setFontAtlas(fontAtlas);
 }
 
+void Button::setGlobalZOrder(int globalZOrder) {
+    Widget::setGlobalZOrder(globalZOrder);
+    if (_titleLabel) {
+        _titleLabel->setGlobalZOrder(globalZOrder);
+    }
+}
+
+void Button::setRenderPass(RenderPass pass) {
+    Widget::setRenderPass(pass);
+    if (_titleLabel) {
+        _titleLabel->setRenderPass(pass);
+    }
+}
+
 void Button::draw(Renderer& renderer, const Mat4& world) {
     if (!_ready) {
         return;
@@ -128,8 +142,7 @@ void Button::draw(Renderer& renderer, const Mat4& world) {
 
     updateTitleLayout();
 
-    const RenderSortKey sortKey = makeRenderSortKey(0, 0, texture.value);
-    renderer.addDrawSprite(world, _contentSize, texture, getOpacity(), sortKey);
+    renderer.addDrawSprite(world, _contentSize, texture, getOpacity(), getRenderSortKey());
 }
 
 bool Button::ensureTextures() {

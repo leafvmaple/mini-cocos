@@ -383,6 +383,11 @@ void EventDispatcher::sortEventListeners(EventListenerVector& listeners) {
 
         mstd::stable_sort(listeners._nodeListeners.begin(), listeners._nodeListeners.end(),
                           [this](const ListenerEntry& a, const ListenerEntry& b) {
+                              const RenderSortKey keyA = a.target->getRenderSortKey();
+                              const RenderSortKey keyB = b.target->getRenderSortKey();
+                              if (keyA != keyB) {
+                                  return keyA > keyB;
+                              }
                               return _nodePriorityMap[a.target] > _nodePriorityMap[b.target];
                           });
 

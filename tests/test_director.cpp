@@ -303,6 +303,59 @@ ZC_TEST(widget_touch_places_parent_above_negative_z_child) {
     scene->release();
 }
 
+ZC_TEST(widget_touch_honors_render_pass_and_global_z_order) {
+    Director& director = Director::getInstance();
+    director.shutdown();
+
+    auto* scene = new RecordingScene();
+    auto* back = new TrackingWidget();
+    auto* front = new TrackingWidget();
+    back->setAnchorPoint({0.f, 0.f});
+    back->setContentSize({100.f, 100.f});
+    front->setAnchorPoint({0.f, 0.f});
+    front->setContentSize({100.f, 100.f});
+
+    int backClicks = 0;
+    int frontClicks = 0;
+    back->addEventListener([&](ui::Widget&) { ++backClicks; });
+    front->addEventListener([&](ui::Widget&) { ++frontClicks; });
+    scene->addChild(back, 0);
+    scene->addChild(front, 10);
+    back->release();
+    front->release();
+    director.runWithScene(scene);
+
+    auto tap = [&]() {
+        Touch touch;
+        touch.setTouchInfo(0, 20.f, 20.f);
+        EventTouch began(EventTouch::EventCode::BEGAN, &touch);
+        director.getEventDispatcher().dispatchEvent(began);
+        EventTouch ended(EventTouch::EventCode::ENDED, &touch);
+        director.getEventDispatcher().dispatchEvent(ended);
+    };
+
+    // Higher localZOrder wins when RenderPass and globalZOrder match.
+    tap();
+    ZC_CHECK_EQ(backClicks, 0);
+    ZC_CHECK_EQ(frontClicks, 1);
+
+    // Higher globalZOrder overrides localZOrder within the same pass.
+    back->setGlobalZOrder(5);
+    tap();
+    ZC_CHECK_EQ(backClicks, 1);
+    ZC_CHECK_EQ(frontClicks, 1);
+
+    // Higher RenderPass overrides globalZOrder from a lower pass.
+    front->setGlobalZOrder(-100);
+    front->setRenderPass(1);
+    tap();
+    ZC_CHECK_EQ(backClicks, 1);
+    ZC_CHECK_EQ(frontClicks, 2);
+
+    director.shutdown();
+    scene->release();
+}
+
 ZC_TEST(director_maps_left_mouse_drag_to_touch_sequence) {
     Director& director = Director::getInstance();
     director.shutdown();

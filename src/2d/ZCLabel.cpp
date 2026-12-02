@@ -311,8 +311,7 @@ void Label::draw(Renderer& renderer, const Mat4& world) {
         if (!texture.isValid()) {
             continue;
         }
-        const RenderSortKey sortKey = makeRenderSortKey(0, 0, texture.value);
-        renderer.addDrawQuads(world, texture, quads, 1.f, sortKey);
+        renderer.addDrawQuads(world, texture, quads, 1.f, getRenderSortKey());
     }
 }
 

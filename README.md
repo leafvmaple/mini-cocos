@@ -197,7 +197,7 @@ Get-ChildItem -Path src -Recurse -Include *.cpp,*.h | ForEach-Object { clang-for
 
 ## Tests
 
-仓库带有一组**无窗口/无 GPU 依赖**的单元测试（`tests/`），覆盖数学（`Mat4`/正交投影/节点局部矩阵）、UTF-8 解码、`Ref` 引用计数与 autorelease 池，以及 `Renderer` 的排序/合批逻辑（用 fake device 验证同纹理合并、精灵合批）。测试目标 `zocos_tests` 只编译自包含的引擎源文件，不拉入 GL/Vulkan/窗口代码。
+仓库带有一组**无窗口/无 GPU 依赖**的单元测试（`tests/`），覆盖数学（`Mat4`/正交投影/节点局部矩阵）、UTF-8 解码、`Ref` 引用计数与 autorelease 池，以及 `Renderer` 的排序/合批逻辑（用 fake device 验证同纹理合并、精灵合批、同 key 交错纹理保序）。测试目标 `zocos_tests` 只编译自包含的引擎源文件，不拉入 GL/Vulkan/窗口代码。
 
 ```bash
 cmake -B build-headless -DZOCOS_BUILD_HOST=OFF -DZOCOS_BUILD_LUA=OFF
@@ -232,6 +232,35 @@ freestanding 配置关闭这些依赖宿主 STL 的测试。CI 覆盖 SOFTWARE�
 | `CONVENTIONS.md` | 项目命名与设计约定 |
 
 头文件以 **`src` 为 include 根**，写法类似 cocos：`#include "math/ZCMath.h"`、`#include "2d/ZCNode.h"` 等。
+
+## 设计备忘与后续优化方向
+
+### `AutoreleasePool` / `PoolManager` 内存管理替换（待评估）
+
+当前 `Ref::autorelease()` + `AutoreleasePool` + `PoolManager`（`src/base/ZCAutoreleasePool.*`）是对齐 cocos2d-x（源自 Objective-C `NSAutoreleasePool`）的经典设计，便于对照学习 cocos2d-x 的引用计数与栈式作用域释放机制。
+
+但在现代 C++17 引擎中，这套设计存在以下局限：
+
+- 依赖全局单例 `PoolManager`，天然非线程安全；
+- 工厂函数（`create()`）返回裸指针并隐式寄存到当前池，容易出现忘记 `retain()` 导致下一帧野指针的隐蔽问题；
+- 引擎实际主路径主要只在 `Director::mainLoop()` 使用每帧池，栈式嵌套局部池在常规场景下利用率较低。
+
+**后续若向现代 C++ 演进，可考虑替换方案**：
+
+1. **所有权显式化**：为 `Ref` 引入轻量侵入式智能指针（如 `RefPtr<T>`，兼容 freestanding / `zstl`），或对非共享对象改用 `mstd::unique_ptr<T>`，让 `create()` 直接返回智能指针，移除 `autorelease()` 与全局 `PoolManager`。
+2. **按需延迟销毁**：对于“遍历中安全移除节点”等确实需要延后释放的场景，可改为显式延迟销毁队列（类似 Godot 的 `queue_free()`），避免所有临时对象默认走帧末释放池。
+3. **Lua 绑定同步调整**：`src/scripting/ZCLuaManual.cpp` 中 userdata 生命周期直接与 `RefPtr<T>` 或显式 `retain`/`release` 绑定，不再依赖主循环的 `framePool`。
+
+### 2D 渲染分层与演进路线
+
+当前 2D 渲染已通过用户自定义编号的 `RenderPass`（`uint16_t`，默认 `0`，升序绘制、不跨 Pass 合批）+ 有符号 `globalZOrder`（映射到 16 位 `layer`）接入 `makeRenderSortKey(pass, layer, 0)`，并保持同层提交顺序与事件命中顺序一致；三个后端均已原生支持 2D 画家算法下的任意层叠半透明混合。应用方可以按自身场景自由定义 pass 语义（例如游戏的世界/HUD/调试层，或 UI 框架的桌面/窗口/弹窗/光标层）。
+
+针对 2D UI 场景（尤其是 CPU 软光栅 `SoftwareRenderDevice`），**不建议**照搬 3D 引擎的“Z-Buffer + Opaque/Transparent 双 Pass”（UI 元素普遍含抗锯齿/圆角/字形 Alpha，且全屏深度缓冲会增加软件渲染带宽开销）。后续演进优先按以下顺序推进：
+
+1. **裁剪矩形（Scissor / Clip Rect）**：支持容器与滚动区域裁剪；
+2. **脏矩形重绘（Dirty Rect / Damage Tracking）**：仅重绘帧间发生变化的屏幕区域；
+3. **逐命令不透明快路径**：在 `SoftwareRenderDevice` 对纯不透明命令跳过 Alpha 混合直接覆盖写入；
+4. **2D 矩形遮挡剔除**：在 CPU 侧裁掉被上层完全不透明区域遮盖的底层区域。
 
 ## License
 
