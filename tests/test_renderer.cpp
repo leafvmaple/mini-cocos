@@ -107,62 +107,62 @@ ZC_TEST(renderer_preserves_submission_order_across_interleaved_textures) {
     ZC_CHECK_EQ(device.drawVertexCounts[2], static_cast<mstd::size_t>(6));
 }
 
-ZC_TEST(renderer_orders_by_pass_and_signed_global_z_without_merging_across_passes) {
-    constexpr RenderPass kPass0 = 0;
-    constexpr RenderPass kPass1 = 1;
-    constexpr RenderPass kPass2 = 2;
-    constexpr RenderPass kPass3 = 3;
+ZC_TEST(renderer_orders_by_layer_and_signed_global_z_without_merging_across_layers) {
+    constexpr RenderLayer kLayer0 = 0;
+    constexpr RenderLayer kLayer1 = 1;
+    constexpr RenderLayer kLayer2 = 2;
+    constexpr RenderLayer kLayer3 = 3;
 
     Renderer renderer;
     FakeDevice device;
     const auto quad = unitQuad();
-    TextureHandle texPass2{10};
-    TextureHandle texPass1Neg{20};
-    TextureHandle texPass1Zero{30};
-    TextureHandle texPass1Pos{40};
-    TextureHandle texPass0{50};
-    TextureHandle texPass3{60};
+    TextureHandle texLayer2{10};
+    TextureHandle texLayer1Neg{20};
+    TextureHandle texLayer1Zero{30};
+    TextureHandle texLayer1Pos{40};
+    TextureHandle texLayer0{50};
+    TextureHandle texLayer3{60};
     TextureHandle sharedTex{77};
 
     renderer.beginFrame(Mat4::identity());
-    renderer.addDrawQuads(Mat4::identity(), texPass3, quad, 1.f,
-                          makeRenderSortKey(kPass3, encodeRenderLayer(-5)));
-    renderer.addDrawQuads(Mat4::identity(), texPass2, quad, 1.f,
-                          makeRenderSortKey(kPass2, encodeRenderLayer(-100)));
-    renderer.addDrawQuads(Mat4::identity(), texPass1Pos, quad, 1.f,
-                          makeRenderSortKey(kPass1, encodeRenderLayer(5)));
-    renderer.addDrawQuads(Mat4::identity(), texPass1Neg, quad, 1.f,
-                          makeRenderSortKey(kPass1, encodeRenderLayer(-10)));
-    renderer.addDrawQuads(Mat4::identity(), texPass1Zero, quad, 1.f,
-                          makeRenderSortKey(kPass1, encodeRenderLayer(0)));
-    renderer.addDrawQuads(Mat4::identity(), texPass0, quad, 1.f,
-                          makeRenderSortKey(kPass0, encodeRenderLayer(100)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer3, quad, 1.f,
+                          makeRenderSortKey(kLayer3, encodeGlobalZOrder(-5)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer2, quad, 1.f,
+                          makeRenderSortKey(kLayer2, encodeGlobalZOrder(-100)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer1Pos, quad, 1.f,
+                          makeRenderSortKey(kLayer1, encodeGlobalZOrder(5)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer1Neg, quad, 1.f,
+                          makeRenderSortKey(kLayer1, encodeGlobalZOrder(-10)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer1Zero, quad, 1.f,
+                          makeRenderSortKey(kLayer1, encodeGlobalZOrder(0)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer0, quad, 1.f,
+                          makeRenderSortKey(kLayer0, encodeGlobalZOrder(100)));
     renderer.flush(device, 800, 600);
     renderer.endFrame();
 
     ZC_CHECK_EQ(device.drawTextureValues.size(), static_cast<mstd::size_t>(6));
-    ZC_CHECK_EQ(device.drawTextureValues[0], static_cast<mstd::uint32_t>(50)); // pass 0
-    ZC_CHECK_EQ(device.drawTextureValues[1], static_cast<mstd::uint32_t>(20)); // pass 1, z=-10
-    ZC_CHECK_EQ(device.drawTextureValues[2], static_cast<mstd::uint32_t>(30)); // pass 1, z=0
-    ZC_CHECK_EQ(device.drawTextureValues[3], static_cast<mstd::uint32_t>(40)); // pass 1, z=+5
-    ZC_CHECK_EQ(device.drawTextureValues[4], static_cast<mstd::uint32_t>(10)); // pass 2
-    ZC_CHECK_EQ(device.drawTextureValues[5], static_cast<mstd::uint32_t>(60)); // pass 3
+    ZC_CHECK_EQ(device.drawTextureValues[0], static_cast<mstd::uint32_t>(50)); // layer 0
+    ZC_CHECK_EQ(device.drawTextureValues[1], static_cast<mstd::uint32_t>(20)); // layer 1, z=-10
+    ZC_CHECK_EQ(device.drawTextureValues[2], static_cast<mstd::uint32_t>(30)); // layer 1, z=0
+    ZC_CHECK_EQ(device.drawTextureValues[3], static_cast<mstd::uint32_t>(40)); // layer 1, z=+5
+    ZC_CHECK_EQ(device.drawTextureValues[4], static_cast<mstd::uint32_t>(10)); // layer 2
+    ZC_CHECK_EQ(device.drawTextureValues[5], static_cast<mstd::uint32_t>(60)); // layer 3
 
-    // Same texture across different passes stays split at pass boundaries.
-    FakeDevice passDevice;
+    // Same texture across different render layers stays split at layer boundaries.
+    FakeDevice layerDevice;
     renderer.beginFrame(Mat4::identity());
     renderer.addDrawQuads(Mat4::identity(), sharedTex, quad, 1.f,
-                          makeRenderSortKey(kPass1, encodeRenderLayer(0)));
+                          makeRenderSortKey(kLayer1, encodeGlobalZOrder(0)));
     renderer.addDrawQuads(Mat4::identity(), sharedTex, quad, 1.f,
-                          makeRenderSortKey(kPass1, encodeRenderLayer(1)));
+                          makeRenderSortKey(kLayer1, encodeGlobalZOrder(1)));
     renderer.addDrawQuads(Mat4::identity(), sharedTex, quad, 1.f,
-                          makeRenderSortKey(kPass2, encodeRenderLayer(0)));
-    renderer.flush(passDevice, 800, 600);
+                          makeRenderSortKey(kLayer2, encodeGlobalZOrder(0)));
+    renderer.flush(layerDevice, 800, 600);
     renderer.endFrame();
 
-    ZC_CHECK_EQ(passDevice.drawVertexCounts.size(), static_cast<mstd::size_t>(2));
-    ZC_CHECK_EQ(passDevice.drawVertexCounts[0], static_cast<mstd::size_t>(12));
-    ZC_CHECK_EQ(passDevice.drawVertexCounts[1], static_cast<mstd::size_t>(6));
+    ZC_CHECK_EQ(layerDevice.drawVertexCounts.size(), static_cast<mstd::size_t>(2));
+    ZC_CHECK_EQ(layerDevice.drawVertexCounts[0], static_cast<mstd::size_t>(12));
+    ZC_CHECK_EQ(layerDevice.drawVertexCounts[1], static_cast<mstd::size_t>(6));
 }
 
 ZC_TEST(renderer_batches_sprites_sharing_a_texture) {

@@ -178,12 +178,12 @@ void Node::setGlobalZOrder(int globalZOrder) {
     Director::getInstance().getEventDispatcher().setDirtyForNode(this);
 }
 
-void Node::setRenderPass(RenderPass pass) {
-    if (_renderPass == pass) {
+void Node::setRenderLayer(RenderLayer layer) {
+    if (_renderLayer == layer) {
         return;
     }
 
-    _renderPass = pass;
+    _renderLayer = layer;
     Director::getInstance().getEventDispatcher().setDirtyForNode(this);
 }
 

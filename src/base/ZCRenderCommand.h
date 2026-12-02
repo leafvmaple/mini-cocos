@@ -7,13 +7,13 @@
 namespace zocos {
 
 using RenderSortKey = mstd::uint64_t;
-using RenderPass = mstd::uint16_t;
+using RenderLayer = mstd::uint16_t;
 
-inline constexpr RenderPass kDefaultRenderPass = 0;
+inline constexpr RenderLayer kDefaultRenderLayer = 0;
 inline constexpr int kMinGlobalZOrder = -32768;
 inline constexpr int kMaxGlobalZOrder = 32767;
 
-inline mstd::uint16_t encodeRenderLayer(int globalZOrder) {
+inline mstd::uint16_t encodeGlobalZOrder(int globalZOrder) {
     const int clamped = mstd::clamp(globalZOrder, kMinGlobalZOrder, kMaxGlobalZOrder);
     return static_cast<mstd::uint16_t>(clamped - kMinGlobalZOrder);
 }
@@ -41,9 +41,9 @@ struct QuadVertex {
 // vertices per quad) sharing one texture and opacity, drawn in the space given
 // by `world`. Sprites and Labels both lower to this. flush() stably sorts by
 // `sortKey` (preserving submission order within the same key) and merges
-// adjacent compatible commands within the same pass, pre-transforming vertices
-// into world space and leaving `world` identity so each contiguous batch issues
-// as one draw.
+// adjacent compatible commands within the same render layer, pre-transforming
+// vertices into world space and leaving `world` identity so each contiguous
+// batch issues as one draw.
 struct RenderCommand {
     RenderSortKey sortKey = 0;
     mstd::uint32_t submissionIndex = 0;
@@ -53,14 +53,15 @@ struct RenderCommand {
     float opacity = 1.f;
 };
 
-inline RenderSortKey makeRenderSortKey(RenderPass pass, mstd::uint16_t layer,
+inline RenderSortKey makeRenderSortKey(RenderLayer layer, mstd::uint16_t globalZOrder,
                                        mstd::uint32_t material = 0) {
-    return (static_cast<RenderSortKey>(pass) << 48) | (static_cast<RenderSortKey>(layer) << 32) |
+    return (static_cast<RenderSortKey>(layer) << 48) |
+           (static_cast<RenderSortKey>(globalZOrder) << 32) |
            static_cast<RenderSortKey>(material);
 }
 
-inline RenderPass getRenderPass(RenderSortKey key) {
-    return static_cast<RenderPass>(key >> 48);
+inline RenderLayer getRenderLayer(RenderSortKey key) {
+    return static_cast<RenderLayer>(key >> 48);
 }
 
 } // namespace zocos

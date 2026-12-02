@@ -1026,28 +1026,28 @@ int lua_zocos_Node_getGlobalZOrder(lua_State* tolua_S) {
     return reportWrongArgCount(tolua_S, "cc.Node:getGlobalZOrder", argc, 0);
 }
 
-int lua_zocos_Node_setRenderPass(lua_State* tolua_S) {
+int lua_zocos_Node_setRenderLayer(lua_State* tolua_S) {
     Node* cobj = luaval_to_object<Node>(tolua_S, 1, kNodeMeta, "Node expected");
     const int argc = lua_gettop(tolua_S) - 1;
     if (argc == 1) {
-        const lua_Integer rawPass = luaL_checkinteger(tolua_S, 2);
-        const lua_Integer clamped = mstd::clamp<lua_Integer>(rawPass, 0, 65535);
-        cobj->setRenderPass(static_cast<RenderPass>(clamped));
+        const lua_Integer rawLayer = luaL_checkinteger(tolua_S, 2);
+        const lua_Integer clamped = mstd::clamp<lua_Integer>(rawLayer, 0, 65535);
+        cobj->setRenderLayer(static_cast<RenderLayer>(clamped));
         return 0;
     }
 
-    return reportWrongArgCount(tolua_S, "cc.Node:setRenderPass", argc, 1);
+    return reportWrongArgCount(tolua_S, "cc.Node:setRenderLayer", argc, 1);
 }
 
-int lua_zocos_Node_getRenderPass(lua_State* tolua_S) {
+int lua_zocos_Node_getRenderLayer(lua_State* tolua_S) {
     Node* cobj = luaval_to_object<Node>(tolua_S, 1, kNodeMeta, "Node expected");
     const int argc = lua_gettop(tolua_S) - 1;
     if (argc == 0) {
-        lua_pushinteger(tolua_S, cobj->getRenderPass());
+        lua_pushinteger(tolua_S, cobj->getRenderLayer());
         return 1;
     }
 
-    return reportWrongArgCount(tolua_S, "cc.Node:getRenderPass", argc, 0);
+    return reportWrongArgCount(tolua_S, "cc.Node:getRenderLayer", argc, 0);
 }
 
 int lua_zocos_Node_setTag(lua_State* tolua_S) {
@@ -1694,8 +1694,8 @@ int register_all_zocos_manual(lua_State* tolua_S) {
         {"getLocalZOrder", lua_zocos_Node_getLocalZOrder},
         {"setGlobalZOrder", lua_zocos_Node_setGlobalZOrder},
         {"getGlobalZOrder", lua_zocos_Node_getGlobalZOrder},
-        {"setRenderPass", lua_zocos_Node_setRenderPass},
-        {"getRenderPass", lua_zocos_Node_getRenderPass},
+        {"setRenderLayer", lua_zocos_Node_setRenderLayer},
+        {"getRenderLayer", lua_zocos_Node_getRenderLayer},
         {"setTag", lua_zocos_Node_setTag},
         {"getTag", lua_zocos_Node_getTag},
         {"pause", lua_zocos_Node_pause},

@@ -303,7 +303,7 @@ ZC_TEST(widget_touch_places_parent_above_negative_z_child) {
     scene->release();
 }
 
-ZC_TEST(widget_touch_honors_render_pass_and_global_z_order) {
+ZC_TEST(widget_touch_honors_render_layer_and_global_z_order) {
     Director& director = Director::getInstance();
     director.shutdown();
 
@@ -334,20 +334,20 @@ ZC_TEST(widget_touch_honors_render_pass_and_global_z_order) {
         director.getEventDispatcher().dispatchEvent(ended);
     };
 
-    // Higher localZOrder wins when RenderPass and globalZOrder match.
+    // Higher localZOrder wins when RenderLayer and globalZOrder match.
     tap();
     ZC_CHECK_EQ(backClicks, 0);
     ZC_CHECK_EQ(frontClicks, 1);
 
-    // Higher globalZOrder overrides localZOrder within the same pass.
+    // Higher globalZOrder overrides localZOrder within the same render layer.
     back->setGlobalZOrder(5);
     tap();
     ZC_CHECK_EQ(backClicks, 1);
     ZC_CHECK_EQ(frontClicks, 1);
 
-    // Higher RenderPass overrides globalZOrder from a lower pass.
+    // Higher RenderLayer overrides globalZOrder from a lower layer.
     front->setGlobalZOrder(-100);
-    front->setRenderPass(1);
+    front->setRenderLayer(1);
     tap();
     ZC_CHECK_EQ(backClicks, 1);
     ZC_CHECK_EQ(frontClicks, 2);

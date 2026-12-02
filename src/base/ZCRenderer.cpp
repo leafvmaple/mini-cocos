@@ -88,7 +88,7 @@ void Renderer::flush(RenderDevice& device, int framebufferWidth, int framebuffer
     merged.reserve(_commands.size());
     for (auto& command : _commands) {
         if (!merged.empty() &&
-            getRenderPass(merged.back().sortKey) == getRenderPass(command.sortKey) &&
+            getRenderLayer(merged.back().sortKey) == getRenderLayer(command.sortKey) &&
             merged.back().texture.value == command.texture.value &&
             merged.back().opacity == command.opacity) {
             transformVerts(command.world, command.vertices, merged.back().vertices);

@@ -82,11 +82,11 @@ public:
     virtual void setGlobalZOrder(int globalZOrder);
     int getGlobalZOrder() const { return _globalZOrder; }
 
-    virtual void setRenderPass(RenderPass pass);
-    RenderPass getRenderPass() const { return _renderPass; }
+    virtual void setRenderLayer(RenderLayer layer);
+    RenderLayer getRenderLayer() const { return _renderLayer; }
 
     RenderSortKey getRenderSortKey(mstd::uint32_t material = 0) const {
-        return makeRenderSortKey(_renderPass, encodeRenderLayer(_globalZOrder), material);
+        return makeRenderSortKey(_renderLayer, encodeGlobalZOrder(_globalZOrder), material);
     }
 
     bool isRunning() const { return _running; }
@@ -173,7 +173,7 @@ protected:
     int _tag = -1;
     int _localZOrder = 0;
     int _globalZOrder = 0;
-    RenderPass _renderPass = kDefaultRenderPass;
+    RenderLayer _renderLayer = kDefaultRenderLayer;
     mstd::size_t _orderOfArrival = 0;
     bool _reorderChildDirty = false;
 

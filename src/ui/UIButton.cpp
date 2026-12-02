@@ -122,10 +122,10 @@ void Button::setGlobalZOrder(int globalZOrder) {
     }
 }
 
-void Button::setRenderPass(RenderPass pass) {
-    Widget::setRenderPass(pass);
+void Button::setRenderLayer(RenderLayer layer) {
+    Widget::setRenderLayer(layer);
     if (_titleLabel) {
-        _titleLabel->setRenderPass(pass);
+        _titleLabel->setRenderLayer(layer);
     }
 }
 

@@ -253,7 +253,7 @@ freestanding 配置关闭这些依赖宿主 STL 的测试。CI 覆盖 SOFTWARE�
 
 ### 2D 渲染分层与演进路线
 
-当前 2D 渲染已通过用户自定义编号的 `RenderPass`（`uint16_t`，默认 `0`，升序绘制、不跨 Pass 合批）+ 有符号 `globalZOrder`（映射到 16 位 `layer`）接入 `makeRenderSortKey(pass, layer, 0)`，并保持同层提交顺序与事件命中顺序一致；三个后端均已原生支持 2D 画家算法下的任意层叠半透明混合。应用方可以按自身场景自由定义 pass 语义（例如游戏的世界/HUD/调试层，或 UI 框架的桌面/窗口/弹窗/光标层）。
+当前 2D 渲染已通过用户自定义编号的 `RenderLayer`（`uint16_t`，默认 `0`，升序绘制、不跨 Layer 合批）+ 有符号 `globalZOrder`（经 `encodeGlobalZOrder` 映射到 16 位）接入 `makeRenderSortKey(layer, globalZOrder, 0)`，并保持同层提交顺序与事件命中顺序一致；三个后端均已原生支持 2D 画家算法下的任意层叠半透明混合。应用方可以按自身场景自由定义 layer 语义（例如游戏的世界/HUD/调试层，或 UI 框架的桌面/窗口/弹窗/光标层）。
 
 针对 2D UI 场景（尤其是 CPU 软光栅 `SoftwareRenderDevice`），**不建议**照搬 3D 引擎的“Z-Buffer + Opaque/Transparent 双 Pass”（UI 元素普遍含抗锯齿/圆角/字形 Alpha，且全屏深度缓冲会增加软件渲染带宽开销）。后续演进优先按以下顺序推进：
 

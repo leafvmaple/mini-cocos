@@ -31,7 +31,7 @@ public:
     bool setFontAtlas(FontAtlas* fontAtlas);
 
     void setGlobalZOrder(int globalZOrder) override;
-    void setRenderPass(RenderPass pass) override;
+    void setRenderLayer(RenderLayer layer) override;
 
     void draw(Renderer& renderer, const Mat4& world) override;
 
