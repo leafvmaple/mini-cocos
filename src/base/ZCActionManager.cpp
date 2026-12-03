@@ -12,17 +12,12 @@ void ActionManager::addAction(Action* action, Node* target) {
         return;
     }
 
-    Entry entry;
-    entry.target = target;
-    entry.action = action;
-    entry.removed = false;
-    entry.paused = isTargetPaused(target);
+    const bool paused = isTargetPaused(target);
+    target->retain();
+    action->retain();
+    action->startWithTarget(target);
 
-    entry.target->retain();
-    entry.action->retain();
-    entry.action->startWithTarget(entry.target);
-
-    addEntry(mstd::move(entry));
+    addEntry({target, action, /*removed=*/false, paused});
 }
 
 void ActionManager::removeAction(Action* action) {
@@ -206,10 +201,10 @@ mstd::size_t ActionManager::getRunningActionCount() const {
 
 void ActionManager::addEntry(Entry entry) {
     if (_updating) {
-        _pendingEntries.push_back(mstd::move(entry));
+        _pendingEntries.push_back(entry);
         return;
     }
-    _entries.push_back(mstd::move(entry));
+    _entries.push_back(entry);
 }
 
 void ActionManager::mergePendingEntries() {
@@ -219,7 +214,7 @@ void ActionManager::mergePendingEntries() {
 
     for (auto& pending : _pendingEntries) {
         if (!pending.removed && pending.target && pending.action) {
-            _entries.push_back(mstd::move(pending));
+            _entries.push_back(pending);
         } else {
             releaseEntry(pending);
         }

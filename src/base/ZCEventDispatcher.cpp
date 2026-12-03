@@ -28,15 +28,9 @@ EventDispatcher::addEventListenerWithNodePriority(EventListener* listener, Node*
         return 0;
     }
 
-    ListenerEntry entry;
-    entry.handle = _nextListenerHandle++;
-    entry.target = node;
-    entry.listener = listener;
-    entry.priority = 0;
-    entry.listener->retain();
-
-    const ListenerHandle handle = entry.handle;
-    addEventListenerInternal(mstd::move(entry));
+    listener->retain();
+    const ListenerHandle handle = _nextListenerHandle++;
+    addEventListenerInternal({handle, node, listener, /*priority=*/0, /*removed=*/false});
     return handle;
 }
 
@@ -46,15 +40,9 @@ EventDispatcher::addEventListenerWithFixedPriority(EventListener* listener, int 
         return 0;
     }
 
-    ListenerEntry entry;
-    entry.handle = _nextListenerHandle++;
-    entry.target = nullptr;
-    entry.listener = listener;
-    entry.priority = fixedPriority;
-    entry.listener->retain();
-
-    const ListenerHandle handle = entry.handle;
-    addEventListenerInternal(mstd::move(entry));
+    listener->retain();
+    const ListenerHandle handle = _nextListenerHandle++;
+    addEventListenerInternal({handle, nullptr, listener, fixedPriority, /*removed=*/false});
     return handle;
 }
 
@@ -177,13 +165,11 @@ void EventDispatcher::dispatchEvent(Event& event) {
     event.resetForDispatch();
     ++_inDispatch;
 
-    auto onEvent = [&event](ListenerEntry& listenerEntry) -> bool {
+    dispatchEventToListeners(listeners, [&event](ListenerEntry& listenerEntry) {
         event.setCurrentTarget(listenerEntry.target);
         listenerEntry.listener->dispatchEvent(event);
         return event.isStopped();
-    };
-
-    dispatchEventToListeners(listeners, onEvent);
+    });
 
     --_inDispatch;
     event.setCurrentTarget(nullptr);
@@ -313,11 +299,11 @@ mstd::size_t EventDispatcher::getListenerCount() const {
 
 void EventDispatcher::addEventListenerInternal(ListenerEntry entry) {
     if (isDispatching()) {
-        _toAddedListeners.push_back(mstd::move(entry));
+        _toAddedListeners.push_back(entry);
         return;
     }
 
-    forceAddEventListener(mstd::move(entry));
+    forceAddEventListener(entry);
 }
 
 void EventDispatcher::forceAddEventListener(ListenerEntry entry) {
@@ -327,10 +313,10 @@ void EventDispatcher::forceAddEventListener(ListenerEntry entry) {
 
     auto& listeners = _listenerMap[getListenerID(entry.listener->getType())];
     if (entry.priority == 0) {
-        listeners._nodeListeners.push_back(mstd::move(entry));
+        listeners._nodeListeners.push_back(entry);
         listeners._dirtyNodePriority = true;
     } else {
-        listeners._fixedListeners.push_back(mstd::move(entry));
+        listeners._fixedListeners.push_back(entry);
         listeners._dirtyFixedPriority = true;
     }
 }
@@ -344,7 +330,7 @@ void EventDispatcher::updateListeners() {
         for (auto& listener : _toAddedListeners) {
             const bool sceneGraphValid = (listener.priority != 0) || (listener.target != nullptr);
             if (!listener.removed && listener.listener && sceneGraphValid) {
-                forceAddEventListener(mstd::move(listener));
+                forceAddEventListener(listener);
             } else {
                 releaseListenerEntry(listener);
             }

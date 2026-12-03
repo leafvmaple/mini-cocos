@@ -723,15 +723,12 @@ void RenderDeviceVulkan::drawQuads(const RenderCommand& command) {
         return;
     }
 
-    PendingDraw draw{};
-    draw.textureHandle = command.texture.value;
-    draw.firstVertex =
+    const uint32_t firstVertex =
         appendQuadVertices(command.vertices.data(), command.vertices.size(), command.opacity);
-    draw.vertexCount = static_cast<uint32_t>(command.vertices.size());
-    draw.mvp = _projection * command.world;
-    draw.hasScissor = command.hasScissor;
-    draw.scissor = command.scissor;
-    _pendingDraws.push_back(draw);
+    _pendingDraws.push_back(PendingDraw{command.texture.value, firstVertex,
+                                        static_cast<uint32_t>(command.vertices.size()),
+                                        _projection * command.world, command.hasScissor,
+                                        command.scissor});
 }
 
 uint32_t RenderDeviceVulkan::appendQuadVertices(const QuadVertex* vertices, mstd::size_t vertexCount,

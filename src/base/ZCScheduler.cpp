@@ -50,27 +50,14 @@ void Scheduler::schedule(Node* target, const mstd::string& key, Callback callbac
         }
     }
 
-    Entry entry;
-    entry.target = target;
-    entry.key = key;
-    entry.callback = mstd::move(callback);
-    entry.interval = safeInterval;
-    entry.delay = safeDelay;
-    entry.elapsed = 0.f;
-    entry.repeat = safeRepeat;
-    entry.priority = priority;
-    entry.order = _nextOrder++;
-    entry.timesExecuted = 0;
-    entry.cancelled = false;
-    entry.paused = isTargetPaused(target);
-
-    if (_updating) {
-        _pendingEntries.push_back(mstd::move(entry));
-        return;
+    const bool paused = isTargetPaused(target);
+    auto& targetEntries = _updating ? _pendingEntries : _entries;
+    targetEntries.push_back(Entry{target, key, mstd::move(callback), safeInterval, safeDelay,
+                                  /*elapsed=*/0.f, safeRepeat, priority, _nextOrder++,
+                                  /*timesExecuted=*/0, /*cancelled=*/false, paused});
+    if (!_updating) {
+        _dirtyOrder = true;
     }
-
-    _entries.push_back(mstd::move(entry));
-    _dirtyOrder = true;
 }
 
 void Scheduler::scheduleOnce(Node* target, const mstd::string& key, Callback callback, float delay,

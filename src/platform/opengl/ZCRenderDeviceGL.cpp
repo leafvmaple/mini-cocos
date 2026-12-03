@@ -299,15 +299,12 @@ void RenderDeviceGL::drawQuads(const RenderCommand& command) {
         return;
     }
 
-    GLPendingDraw draw;
-    draw.textureId = texId;
-    draw.firstVertex = appendVertices(command.vertices.data(), command.vertices.size(),
-                                      command.opacity);
-    draw.vertexCount = static_cast<GLsizei>(command.vertices.size());
-    draw.mvp = _projection * command.world;
-    draw.hasScissor = command.hasScissor;
-    draw.scissor = command.scissor;
-    _pendingDraws.push_back(draw);
+    const GLint firstVertex =
+        appendVertices(command.vertices.data(), command.vertices.size(), command.opacity);
+    _pendingDraws.push_back(GLPendingDraw{texId, firstVertex,
+                                          static_cast<GLsizei>(command.vertices.size()),
+                                          _projection * command.world, command.hasScissor,
+                                          command.scissor});
 }
 
 GLint RenderDeviceGL::appendVertices(const QuadVertex* vertices, mstd::size_t vertexCount,

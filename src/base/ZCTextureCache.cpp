@@ -179,16 +179,12 @@ bool TextureCache::uploadFromPixels(Director& director, const mstd::string& key,
         return false;
     }
 
-    Entry entry;
-    entry.texture = texture;
-    entry.pixelSize = {static_cast<float>(width), static_cast<float>(height)};
-    entry.refCount = 1;
-
-    _entriesByKey[key] = entry;
+    const Size pixelSize{static_cast<float>(width), static_cast<float>(height)};
+    _entriesByKey[key] = Entry{texture, pixelSize, /*refCount=*/1};
     _keyByTexture[texture.value] = key;
 
     outTexture = texture;
-    outPixelSize = entry.pixelSize;
+    outPixelSize = pixelSize;
     return true;
 }
 

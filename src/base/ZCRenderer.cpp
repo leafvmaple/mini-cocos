@@ -147,11 +147,7 @@ void Renderer::flush(RenderDevice& device, int framebufferWidth, int framebuffer
                              mstd::vector<QuadVertex>& dst) {
         dst.reserve(dst.size() + src.size());
         for (const auto& v : src) {
-            QuadVertex out;
-            out.position = world.transformPoint(v.position);
-            out.uv = v.uv;
-            out.color = v.color;
-            dst.push_back(out);
+            dst.push_back(QuadVertex{world.transformPoint(v.position), v.uv, v.color});
         }
     };
 
