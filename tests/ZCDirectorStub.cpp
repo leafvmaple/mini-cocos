@@ -30,10 +30,10 @@ public:
     void setDelegate(ViewDelegate* delegate) override { _delegate = delegate; }
 
 private:
-    ViewDelegate* _delegate = nullptr;
-    int _width = 0;
-    int _height = 0;
-    mutable double _time = 0.0;
+    ViewDelegate* _delegate{nullptr};
+    int _width{0};
+    int _height{0};
+    mutable double _time{0.0};
 };
 
 class HeadlessRenderDevice final : public RenderDevice {

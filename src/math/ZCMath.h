@@ -7,33 +7,33 @@
 namespace zocos {
 
 struct Vec2 {
-    float x = 0.f;
-    float y = 0.f;
+    float x{0.f};
+    float y{0.f};
 };
 
 struct Size {
-    float width = 0.f;
-    float height = 0.f;
+    float width{0.f};
+    float height{0.f};
 };
 
 struct Rect {
-    float x = 0.f;
-    float y = 0.f;
-    float width = 0.f;
-    float height = 0.f;
+    float x{0.f};
+    float y{0.f};
+    float width{0.f};
+    float height{0.f};
 };
 
 // Column-major 4x4, compatible with glUniformMatrix4fv(..., GL_FALSE, ...).
 struct Mat4 {
     float m[16]{};
 
-    static Mat4 identity() {
+    static constexpr Mat4 identity() noexcept {
         Mat4 r{};
         r.m[0] = r.m[5] = r.m[10] = r.m[15] = 1.f;
         return r;
     }
 
-    static Mat4 translate(float tx, float ty, float tz = 0.f) {
+    static constexpr Mat4 translate(float tx, float ty, float tz = 0.f) noexcept {
         Mat4 r = identity();
         r.m[12] = tx;
         r.m[13] = ty;
@@ -41,7 +41,7 @@ struct Mat4 {
         return r;
     }
 
-    static Mat4 scale(float sx, float sy, float sz = 1.f) {
+    static constexpr Mat4 scale(float sx, float sy, float sz = 1.f) noexcept {
         Mat4 r = identity();
         r.m[0] = sx;
         r.m[5] = sy;
@@ -49,7 +49,7 @@ struct Mat4 {
         return r;
     }
 
-    static Mat4 rotateZ(float degrees) {
+    static Mat4 rotateZ(float degrees) noexcept {
         const float rad = degrees * 3.14159265f / 180.f;
         const float c = mstd::cos(rad);
         const float s = mstd::sin(rad);
@@ -61,7 +61,8 @@ struct Mat4 {
         return r;
     }
 
-    static Mat4 ortho(float left, float right, float bottom, float top, float nearZ, float farZ) {
+    static constexpr Mat4 ortho(float left, float right, float bottom, float top, float nearZ,
+                                float farZ) noexcept {
         Mat4 r = identity();
         r.m[0] = 2.f / (right - left);
         r.m[5] = 2.f / (top - bottom);
@@ -72,7 +73,7 @@ struct Mat4 {
         return r;
     }
 
-    Mat4 operator*(const Mat4& b) const {
+    constexpr Mat4 operator*(const Mat4& b) const noexcept {
         Mat4 o{};
         for (int c = 0; c < 4; ++c) {
             for (int r = 0; r < 4; ++r) {
@@ -85,11 +86,11 @@ struct Mat4 {
 
     // Transform a 2D point (z = 0, w = 1). This assumes an affine matrix,
     // so no perspective divide is performed.
-    Vec2 transformPoint(const Vec2& point) const {
+    constexpr Vec2 transformPoint(const Vec2& point) const noexcept {
         return {m[0] * point.x + m[4] * point.y + m[12], m[1] * point.x + m[5] * point.y + m[13]};
     }
 
-    bool getAffineInverse2D(Mat4& inverse) const {
+    bool getAffineInverse2D(Mat4& inverse) const noexcept {
         const float determinant = m[0] * m[5] - m[1] * m[4];
         if (mstd::fabs(determinant) <= 1e-6f) {
             return false;
@@ -107,7 +108,7 @@ struct Mat4 {
         return true;
     }
 
-    const float* data() const { return m; }
+    constexpr const float* data() const noexcept { return m; }
 };
 
 inline Mat4 zcNodeLocalMatrix(const Vec2& position, const Vec2& scale, float rotationDegrees,

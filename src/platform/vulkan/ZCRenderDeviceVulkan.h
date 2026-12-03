@@ -9,10 +9,15 @@
 
 namespace zocos {
 
-class RenderDeviceVulkan : public RenderDevice {
+class RenderDeviceVulkan final : public RenderDevice {
 public:
     explicit RenderDeviceVulkan(GLFWwindow* window);
     ~RenderDeviceVulkan() override;
+
+    RenderDeviceVulkan(const RenderDeviceVulkan&) = delete;
+    RenderDeviceVulkan& operator=(const RenderDeviceVulkan&) = delete;
+    RenderDeviceVulkan(RenderDeviceVulkan&&) = delete;
+    RenderDeviceVulkan& operator=(RenderDeviceVulkan&&) = delete;
 
     bool isReady() const { return _ready; }
 
@@ -33,22 +38,22 @@ private:
     };
 
     struct PendingDraw {
-        mstd::uint32_t textureHandle = 0;
-        uint32_t firstVertex = 0;
-        uint32_t vertexCount = 0;
-        Mat4 mvp = Mat4::identity();
-        bool hasScissor = false;
+        mstd::uint32_t textureHandle{0};
+        uint32_t firstVertex{0};
+        uint32_t vertexCount{0};
+        Mat4 mvp{Mat4::identity()};
+        bool hasScissor{false};
         ScissorRect scissor{};
     };
 
     struct TextureResource {
-        VkImage image = VK_NULL_HANDLE;
-        VkDeviceMemory memory = VK_NULL_HANDLE;
-        VkImageView imageView = VK_NULL_HANDLE;
-        VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
-        int width = 0;
-        int height = 0;
-        int bytesPerPixel = 4;
+        VkImage image{VK_NULL_HANDLE};
+        VkDeviceMemory memory{VK_NULL_HANDLE};
+        VkImageView imageView{VK_NULL_HANDLE};
+        VkDescriptorSet descriptorSet{VK_NULL_HANDLE};
+        int width{0};
+        int height{0};
+        int bytesPerPixel{4};
     };
 
     struct SwapchainSupport {
@@ -91,34 +96,34 @@ private:
     VkPresentModeKHR choosePresentMode(const mstd::vector<VkPresentModeKHR>& presentModes) const;
     VkExtent2D chooseExtent(const VkSurfaceCapabilitiesKHR& capabilities) const;
 
-    GLFWwindow* _window = nullptr;
-    bool _ready = false;
-    bool _frameActive = false;
-    Mat4 _projection = Mat4::identity();
+    GLFWwindow* _window{nullptr};
+    bool _ready{false};
+    bool _frameActive{false};
+    Mat4 _projection{Mat4::identity()};
 
-    VkInstance _instance = VK_NULL_HANDLE;
-    VkSurfaceKHR _surface = VK_NULL_HANDLE;
-    VkPhysicalDevice _physicalDevice = VK_NULL_HANDLE;
-    VkDevice _device = VK_NULL_HANDLE;
-    VkQueue _graphicsQueue = VK_NULL_HANDLE;
-    VkQueue _presentQueue = VK_NULL_HANDLE;
-    uint32_t _graphicsQueueFamily = UINT32_MAX;
-    uint32_t _presentQueueFamily = UINT32_MAX;
+    VkInstance _instance{VK_NULL_HANDLE};
+    VkSurfaceKHR _surface{VK_NULL_HANDLE};
+    VkPhysicalDevice _physicalDevice{VK_NULL_HANDLE};
+    VkDevice _device{VK_NULL_HANDLE};
+    VkQueue _graphicsQueue{VK_NULL_HANDLE};
+    VkQueue _presentQueue{VK_NULL_HANDLE};
+    uint32_t _graphicsQueueFamily{UINT32_MAX};
+    uint32_t _presentQueueFamily{UINT32_MAX};
 
-    VkSwapchainKHR _swapchain = VK_NULL_HANDLE;
-    VkFormat _swapchainFormat = VK_FORMAT_UNDEFINED;
+    VkSwapchainKHR _swapchain{VK_NULL_HANDLE};
+    VkFormat _swapchainFormat{VK_FORMAT_UNDEFINED};
     VkExtent2D _swapchainExtent{};
     mstd::vector<VkImage> _swapchainImages;
     mstd::vector<VkImageView> _swapchainImageViews;
-    VkRenderPass _renderPass = VK_NULL_HANDLE;
-    VkDescriptorSetLayout _textureDescriptorSetLayout = VK_NULL_HANDLE;
-    VkDescriptorPool _textureDescriptorPool = VK_NULL_HANDLE;
-    VkSampler _textureSampler = VK_NULL_HANDLE;
-    VkPipelineLayout _pipelineLayout = VK_NULL_HANDLE;
-    VkPipeline _graphicsPipeline = VK_NULL_HANDLE;
+    VkRenderPass _renderPass{VK_NULL_HANDLE};
+    VkDescriptorSetLayout _textureDescriptorSetLayout{VK_NULL_HANDLE};
+    VkDescriptorPool _textureDescriptorPool{VK_NULL_HANDLE};
+    VkSampler _textureSampler{VK_NULL_HANDLE};
+    VkPipelineLayout _pipelineLayout{VK_NULL_HANDLE};
+    VkPipeline _graphicsPipeline{VK_NULL_HANDLE};
     mstd::vector<VkFramebuffer> _framebuffers;
 
-    VkCommandPool _commandPool = VK_NULL_HANDLE;
+    VkCommandPool _commandPool{VK_NULL_HANDLE};
     static constexpr uint32_t kMaxFramesInFlight = 2;
     // One vertex buffer per frame in flight. The single-buffer design hazarded
     // a host write (this frame's vkMapMemory/memcpy) against the device still
@@ -132,13 +137,13 @@ private:
     mstd::array<VkSemaphore, kMaxFramesInFlight> _imageAvailableSemaphores{};
     mstd::array<VkSemaphore, kMaxFramesInFlight> _renderFinishedSemaphores{};
     mstd::array<VkFence, kMaxFramesInFlight> _inFlightFences{};
-    uint32_t _currentFrame = 0;
-    uint32_t _currentImageIndex = 0;
+    uint32_t _currentFrame{0};
+    uint32_t _currentImageIndex{0};
     mstd::vector<VulkanVertex> _pendingVertices;
     mstd::vector<PendingDraw> _pendingDraws;
 
     mstd::unordered_map<mstd::uint32_t, TextureResource> _textures;
-    mstd::uint32_t _nextTextureHandle = 1;
+    mstd::uint32_t _nextTextureHandle{1};
 };
 
 } // namespace zocos

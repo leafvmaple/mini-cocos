@@ -22,7 +22,7 @@ public:
         Node::cleanup();
     }
 
-    int cleanupCount = 0;
+    int cleanupCount{0};
 };
 
 class CountingAction final : public Action {
@@ -32,10 +32,10 @@ public:
     void step(float) override { ++steps; }
     bool isDone() const override { return steps >= _stepsToFinish; }
 
-    int steps = 0;
+    int steps{0};
 
 private:
-    int _stepsToFinish = 1;
+    int _stepsToFinish{1};
 };
 
 class LifetimeNode final : public TestNode {

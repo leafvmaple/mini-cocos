@@ -29,7 +29,7 @@ protected:
 
 private:
     Type _type;
-    bool _enabled = true;
+    bool _enabled{true};
 };
 
 class EventListenerKeyboard final : public EventListener {
@@ -102,7 +102,7 @@ private:
     void unclaimTouch(int touchId);
 
     mstd::vector<int> _claimedTouchIds;
-    bool _swallowTouches = false;
+    bool _swallowTouches{false};
 
     friend class EventDispatcher;
 };

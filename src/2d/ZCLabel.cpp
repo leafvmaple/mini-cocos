@@ -296,7 +296,7 @@ void Label::draw(Renderer& renderer, const Mat4& world) {
     const auto& textures = _fontAtlas->getTextures();
     const float opacity = getOpacity();
     if (opacity != _bakedOpacity) {
-        const float clamped = mstd::max(0.f, mstd::min(1.f, opacity));
+        const float clamped = mstd::clamp(opacity, 0.f, 1.f);
         const mstd::uint8_t alphaByte = static_cast<mstd::uint8_t>(clamped * 255.f + 0.5f);
         for (auto& quads : _quadsPerPage) {
             for (auto& v : quads) {

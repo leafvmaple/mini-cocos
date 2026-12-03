@@ -28,18 +28,18 @@ public:
 
 private:
     struct Entry {
-        Node* target = nullptr;
+        Node* target{nullptr};
         mstd::string key;
         Callback callback;
-        float interval = 0.f;
-        float delay = 0.f;
-        float elapsed = 0.f;
-        int repeat = RepeatForever;
-        int priority = 0;
-        mstd::size_t order = 0;
-        int timesExecuted = 0;
-        bool cancelled = false;
-        bool paused = false;
+        float interval{0.f};
+        float delay{0.f};
+        float elapsed{0.f};
+        int repeat{RepeatForever};
+        int priority{0};
+        mstd::size_t order{0};
+        int timesExecuted{0};
+        bool cancelled{false};
+        bool paused{false};
     };
 
     template <typename Fn>
@@ -81,9 +81,9 @@ private:
     void mergePendingEntries();
     void sortEntriesIfNeeded();
 
-    bool _updating = false;
-    bool _dirtyOrder = false;
-    mstd::size_t _nextOrder = 0;
+    bool _updating{false};
+    bool _dirtyOrder{false};
+    mstd::size_t _nextOrder{0};
     mstd::vector<Entry> _entries;
     mstd::vector<Entry> _pendingEntries;
 };

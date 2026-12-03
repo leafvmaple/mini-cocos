@@ -17,12 +17,12 @@ class FontAtlas;
 // quad. `atlasIndex` selects which FontAtlas page the glyph lives on, which
 // lets `updateQuads()` batch quads per page.
 struct LetterInfo {
-    char32_t utf32Char = 0;
-    bool valid = false;
-    float positionX = 0.f;
-    float positionY = 0.f;
-    int atlasIndex = 0;
-    int lineIndex = 0;
+    char32_t utf32Char{0};
+    bool valid{false};
+    float positionX{0.f};
+    float positionY{0.f};
+    int atlasIndex{0};
+    int lineIndex{0};
 };
 
 class Label : public Node {
@@ -72,20 +72,20 @@ private:
     mstd::string _text;
     mstd::u32string _utf32Text;
     mstd::string _fontPath;
-    float _fontSize = 24.f;
-    float _maxLineWidth = 0.f;
-    FontAtlas* _fontAtlas = nullptr;
+    float _fontSize{24.f};
+    float _maxLineWidth{0.f};
+    FontAtlas* _fontAtlas{nullptr};
 
     mstd::vector<LetterInfo> _lettersInfo;
     mstd::vector<float> _horizontalKernings;
     mstd::vector<mstd::vector<QuadVertex>> _quadsPerPage;
 
-    float _contentWidth = 0.f;
-    float _contentHeight = 0.f;
-    mstd::uint32_t _atlasVersion = 0;
-    float _bakedOpacity = -1.f;
-    bool _ready = false;
-    bool _contentDirty = true;
+    float _contentWidth{0.f};
+    float _contentHeight{0.f};
+    mstd::uint32_t _atlasVersion{0};
+    float _bakedOpacity{-1.f};
+    bool _ready{false};
+    bool _contentDirty{true};
 };
 
 } // namespace zocos

@@ -38,11 +38,11 @@ public:
         Scene::cleanup();
     }
 
-    int enterCount = 0;
-    int exitCount = 0;
-    int enterTransitionFinishedCount = 0;
-    int exitTransitionStartedCount = 0;
-    int cleanupCount = 0;
+    int enterCount{0};
+    int exitCount{0};
+    int enterTransitionFinishedCount{0};
+    int exitTransitionStartedCount{0};
+    int cleanupCount{0};
 };
 
 class CountingAction final : public Action {
@@ -578,7 +578,7 @@ ZC_TEST(node_schedule_update_is_opt_in_during_main_loop) {
 
     private:
         mstd::vector<int>& _log;
-        int _id = 0;
+        int _id{0};
     };
 
     Director& director = Director::getInstance();

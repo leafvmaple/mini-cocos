@@ -14,7 +14,7 @@ constexpr mstd::array<const char*, 1> kRequiredDeviceExtensions = {
 
 constexpr VkDeviceSize kInitialVertexBufferSize = 64 * 1024;
 
-float clamp01(float value) { return mstd::max(0.0f, mstd::min(1.0f, value)); }
+float clamp01(float value) { return mstd::clamp(value, 0.0f, 1.0f); }
 
 } // namespace
 

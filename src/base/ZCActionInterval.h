@@ -23,8 +23,8 @@ protected:
     explicit ActionInterval(float duration);
 
 private:
-    float _elapsed = 0.f;
-    bool _firstTick = true;
+    float _elapsed{0.f};
+    bool _firstTick{true};
 };
 
 class MoveTo : public ActionInterval {
@@ -69,9 +69,9 @@ protected:
     void update(float t) override;
 
 private:
-    float _startRotation = 0.f;
-    float _deltaRotation = 0.f;
-    float _endRotation = 0.f;
+    float _startRotation{0.f};
+    float _deltaRotation{0.f};
+    float _endRotation{0.f};
 };
 
 class RotateBy : public ActionInterval {
@@ -85,8 +85,8 @@ protected:
     void update(float t) override;
 
 private:
-    float _startRotation = 0.f;
-    float _deltaRotation = 0.f;
+    float _startRotation{0.f};
+    float _deltaRotation{0.f};
 };
 
 class ScaleTo : public ActionInterval {
@@ -131,9 +131,9 @@ protected:
     void update(float t) override;
 
 private:
-    float _startOpacity = 1.f;
-    float _deltaOpacity = 0.f;
-    float _endOpacity = 1.f;
+    float _startOpacity{1.f};
+    float _deltaOpacity{0.f};
+    float _endOpacity{1.f};
 };
 
 class DelayTime : public ActionInterval {
@@ -157,8 +157,8 @@ protected:
     void update(float t) override;
 
 private:
-    Animation* _animation = nullptr;
-    mstd::size_t _lastFrameIndex = static_cast<mstd::size_t>(-1);
+    Animation* _animation{nullptr};
+    mstd::size_t _lastFrameIndex{static_cast<mstd::size_t>(-1)};
 };
 
 } // namespace zocos

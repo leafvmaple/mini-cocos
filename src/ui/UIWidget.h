@@ -42,9 +42,9 @@ private:
     void handleTouchEnded(Touch& touch);
     void handleTouchCancelled();
 
-    EventDispatcher::ListenerHandle _listenerId = 0;
-    bool _pressed = false;
-    bool _trackingPress = false;
+    EventDispatcher::ListenerHandle _listenerId{0};
+    bool _pressed{false};
+    bool _trackingPress{false};
     EventCallback _eventCallback;
 };
 

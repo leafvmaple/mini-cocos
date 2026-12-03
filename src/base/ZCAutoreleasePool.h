@@ -13,6 +13,11 @@ public:
     explicit AutoreleasePool(mstd::string name = "autorelease pool");
     ~AutoreleasePool();
 
+    AutoreleasePool(const AutoreleasePool&) = delete;
+    AutoreleasePool& operator=(const AutoreleasePool&) = delete;
+    AutoreleasePool(AutoreleasePool&&) = delete;
+    AutoreleasePool& operator=(AutoreleasePool&&) = delete;
+
     void addObject(Ref* object);
     void clear();
 
@@ -25,13 +30,18 @@ private:
     AutoreleasePool(mstd::string name, bool managedByPoolManager);
 
     mstd::string _name;
-    bool _managedByPoolManager = true;
+    bool _managedByPoolManager{true};
     mstd::vector<Ref*> _managedObjects;
 };
 
 class PoolManager {
 public:
     static PoolManager& getInstance();
+
+    PoolManager(const PoolManager&) = delete;
+    PoolManager& operator=(const PoolManager&) = delete;
+    PoolManager(PoolManager&&) = delete;
+    PoolManager& operator=(PoolManager&&) = delete;
 
     AutoreleasePool* getCurrentPool() const;
     void clearRootPool();

@@ -20,7 +20,7 @@ public:
 private:
     mstd::string _path;
     mstd::vector<unsigned char> _data;
-    int _fontOffset = -1;
+    int _fontOffset{-1};
 };
 
 } // namespace zocos

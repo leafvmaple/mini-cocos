@@ -46,9 +46,9 @@ private:
     Director& _director;
     TextureHandle _normalTexture{};
     TextureHandle _pressedTexture{};
-    bool _ready = false;
+    bool _ready{false};
     mstd::string _title;
-    Label* _titleLabel = nullptr;
+    Label* _titleLabel{nullptr};
 };
 
 } // namespace ui

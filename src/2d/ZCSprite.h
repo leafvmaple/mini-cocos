@@ -35,8 +35,8 @@ private:
     TextureHandle _texture{};
     Size _texturePixelSize{};
     Rect _textureRect{};
-    bool _hasTextureRect = false;
-    bool _ready = false;
+    bool _hasTextureRect{false};
+    bool _ready{false};
 };
 
 } // namespace zocos

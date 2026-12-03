@@ -34,14 +34,14 @@ private:
     RenderCommand& acquireCommandSlot();
     RenderCommand& acquireMergedSlot();
 
-    Mat4 _projection = Mat4::identity();
+    Mat4 _projection{Mat4::identity()};
     mstd::vector<RenderCommand> _commands;
-    mstd::size_t _commandCount = 0;
+    mstd::size_t _commandCount{0};
     mstd::vector<RenderCommand> _mergedCommands;
-    mstd::size_t _mergedCount = 0;
+    mstd::size_t _mergedCount{0};
     mstd::vector<ScissorRect> _scissorStack;
-    mstd::uint32_t _submissionCounter = 0;
-    float _globalOpacity = 1.f;
+    mstd::uint32_t _submissionCounter{0};
+    float _globalOpacity{1.f};
 };
 
 } // namespace zocos

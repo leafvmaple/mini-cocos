@@ -22,7 +22,7 @@ protected:
 
     virtual float tween(float t) const = 0;
 
-    ActionInterval* _inner = nullptr;
+    ActionInterval* _inner{nullptr};
 };
 
 class EaseSineIn : public ActionEase {
@@ -85,7 +85,7 @@ class EaseRateAction : public ActionEase {
 protected:
     EaseRateAction(ActionInterval* inner, float rate);
 
-    float _rate = 1.f;
+    float _rate{1.f};
 };
 
 class EaseIn : public EaseRateAction {

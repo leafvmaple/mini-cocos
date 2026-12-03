@@ -17,7 +17,7 @@ public:
 
     static Node* create();
 
-    virtual ~Node();
+    ~Node() override;
 
     virtual bool init() { return true; }
 
@@ -70,15 +70,7 @@ public:
         return true;
     }
 
-    void setOpacity(float opacity) {
-        if (opacity < 0.f) {
-            _opacity = 0.f;
-        } else if (opacity > 1.f) {
-            _opacity = 1.f;
-        } else {
-            _opacity = opacity;
-        }
-    }
+    void setOpacity(float opacity) { _opacity = mstd::clamp(opacity, 0.f, 1.f); }
     float getOpacity() const { return _opacity; }
 
     void setTag(int t) { _tag = t; }
@@ -166,31 +158,31 @@ protected:
 
     virtual void draw(Renderer& /*renderer*/, const Mat4& /*world*/) {}
 
-    Node* _parent = nullptr;
+    Node* _parent{nullptr};
     mstd::vector<Node*> _children;
 
-    bool _running = false;
-    bool _transitionFinished = false;
-    bool _paused = false;
+    bool _running{false};
+    bool _transitionFinished{false};
+    bool _paused{false};
 
     Vec2 _position{};
     Vec2 _scale{1.f, 1.f};
-    float _rotation = 0.f;
+    float _rotation{0.f};
     Vec2 _anchorPoint{0.5f, 0.5f};
     Size _contentSize{};
-    bool _visible = true;
-    float _opacity = 1.f;
-    int _tag = -1;
-    int _localZOrder = 0;
-    int _globalZOrder = 0;
-    RenderLayer _renderLayer = kDefaultRenderLayer;
-    mstd::size_t _orderOfArrival = 0;
-    bool _reorderChildDirty = false;
+    bool _visible{true};
+    float _opacity{1.f};
+    int _tag{-1};
+    int _localZOrder{0};
+    int _globalZOrder{0};
+    RenderLayer _renderLayer{kDefaultRenderLayer};
+    mstd::size_t _orderOfArrival{0};
+    bool _reorderChildDirty{false};
 
     // Lazily rebuilt node-to-parent transform. The setters above mark it dirty;
     // getNodeToParentTransform() recomputes only when something actually moved.
-    mutable Mat4 _localMatrix = Mat4::identity();
-    mutable bool _transformDirty = true;
+    mutable Mat4 _localMatrix{Mat4::identity()};
+    mutable bool _transformDirty{true};
 
 private:
     void detachChild(Node* child, bool cleanup);

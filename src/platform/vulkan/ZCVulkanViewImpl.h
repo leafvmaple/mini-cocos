@@ -11,6 +11,11 @@ public:
     VulkanViewImpl() = default;
     ~VulkanViewImpl() override;
 
+    VulkanViewImpl(const VulkanViewImpl&) = delete;
+    VulkanViewImpl& operator=(const VulkanViewImpl&) = delete;
+    VulkanViewImpl(VulkanViewImpl&&) = delete;
+    VulkanViewImpl& operator=(VulkanViewImpl&&) = delete;
+
     bool init(int width, int height, const char* title) override;
     void shutdown() override;
 
@@ -37,13 +42,13 @@ public:
 private:
     void toEnginePoint(double x, double y, float& outX, float& outY) const;
 
-    GLFWwindow* _window = nullptr;
-    ViewDelegate* _delegate = nullptr;
-    int _framebufferWidth = 0;
-    int _framebufferHeight = 0;
-    float _mouseX = 0.f;
-    float _mouseY = 0.f;
-    bool _hasMousePosition = false;
+    GLFWwindow* _window{nullptr};
+    ViewDelegate* _delegate{nullptr};
+    int _framebufferWidth{0};
+    int _framebufferHeight{0};
+    float _mouseX{0.f};
+    float _mouseY{0.f};
+    bool _hasMousePosition{false};
 };
 
 } // namespace zocos

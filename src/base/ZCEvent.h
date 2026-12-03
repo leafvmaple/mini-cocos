@@ -29,8 +29,8 @@ public:
     }
 
 private:
-    int _id = 0;
-    bool _startLocationCaptured = false;
+    int _id{0};
+    bool _startLocationCaptured{false};
     Vec2 _startLocation{};
     Vec2 _location{};
     Vec2 _previousLocation{};
@@ -65,8 +65,8 @@ private:
     void setCurrentTarget(Node* node) { _currentTarget = node; }
 
     Type _type;
-    bool _stopped = false;
-    Node* _currentTarget = nullptr;
+    bool _stopped{false};
+    Node* _currentTarget{nullptr};
 };
 
 class EventKeyboard : public Event {
@@ -82,11 +82,11 @@ public:
     bool isRepeated() const { return _repeated; }
 
 private:
-    int _keyCode = 0;
-    int _scanCode = 0;
-    int _modifiers = 0;
-    bool _pressed = false;
-    bool _repeated = false;
+    int _keyCode{0};
+    int _scanCode{0};
+    int _modifiers{0};
+    bool _pressed{false};
+    bool _repeated{false};
 };
 
 class EventMouse : public Event {
@@ -140,14 +140,14 @@ public:
 
 private:
     MouseEventType _mouseEventType;
-    MouseButton _mouseButton = MouseButton::BUTTON_UNSET;
-    int _modifiers = 0;
-    float _x = 0.f;
-    float _y = 0.f;
-    float _deltaX = 0.f;
-    float _deltaY = 0.f;
-    float _offsetX = 0.f;
-    float _offsetY = 0.f;
+    MouseButton _mouseButton{MouseButton::BUTTON_UNSET};
+    int _modifiers{0};
+    float _x{0.f};
+    float _y{0.f};
+    float _deltaX{0.f};
+    float _deltaY{0.f};
+    float _offsetX{0.f};
+    float _offsetY{0.f};
 };
 
 class EventTouch : public Event {

@@ -32,38 +32,43 @@ public:
 
 private:
     struct ListenerEntry {
-        ListenerHandle handle = 0;
-        Node* target = nullptr;
-        EventListener* listener = nullptr;
-        int priority = 0;
-        bool removed = false;
+        ListenerHandle handle{0};
+        Node* target{nullptr};
+        EventListener* listener{nullptr};
+        int priority{0};
+        bool removed{false};
     };
 
     using ListenerVector = mstd::vector<ListenerEntry>;
 
     struct ListenerBucket {
         ListenerVector entries;
-        bool dirty = false;
+        bool dirty{false};
 
         bool empty() const { return entries.empty(); }
     };
 
-    enum BucketIndex : mstd::size_t {
+    enum class BucketIndex : mstd::size_t {
         BeforeNode = 0,
         SceneGraph = 1,
         AfterNode = 2,
     };
 
+    static constexpr mstd::size_t toBucketIndex(BucketIndex index) noexcept {
+        return static_cast<mstd::size_t>(index);
+    }
+
     struct EventListenerVector {
         mstd::array<ListenerBucket, 3> buckets;
 
-        ListenerBucket& beforeNode() { return buckets[BeforeNode]; }
-        ListenerBucket& sceneGraph() { return buckets[SceneGraph]; }
-        ListenerBucket& afterNode() { return buckets[AfterNode]; }
+        ListenerBucket& beforeNode() { return buckets[toBucketIndex(BucketIndex::BeforeNode)]; }
+        ListenerBucket& sceneGraph() { return buckets[toBucketIndex(BucketIndex::SceneGraph)]; }
+        ListenerBucket& afterNode() { return buckets[toBucketIndex(BucketIndex::AfterNode)]; }
 
         bool empty() const {
-            return buckets[BeforeNode].empty() && buckets[SceneGraph].empty() &&
-                   buckets[AfterNode].empty();
+            return buckets[toBucketIndex(BucketIndex::BeforeNode)].empty() &&
+                   buckets[toBucketIndex(BucketIndex::SceneGraph)].empty() &&
+                   buckets[toBucketIndex(BucketIndex::AfterNode)].empty();
         }
     };
 
@@ -86,13 +91,13 @@ private:
     static int getListenerID(Event::Type type);
     bool isDispatching() const { return _inDispatch > 0; }
 
-    ListenerHandle _nextListenerHandle = 1;
-    int _inDispatch = 0;
+    ListenerHandle _nextListenerHandle{1};
+    int _inDispatch{0};
     mstd::unordered_map<int, EventListenerVector> _listenerMap;
     mstd::unordered_map<Node*, mstd::size_t> _nodePriorityMap;
-    mstd::size_t _nodePriorityIndex = 0;
+    mstd::size_t _nodePriorityIndex{0};
     ListenerVector _toAddedListeners;
-    Node* _sceneGraphRoot = nullptr;
+    Node* _sceneGraphRoot{nullptr};
 };
 
 } // namespace zocos

@@ -8,6 +8,11 @@ class LuaEngine {
 public:
     static LuaEngine& getInstance();
 
+    LuaEngine(const LuaEngine&) = delete;
+    LuaEngine& operator=(const LuaEngine&) = delete;
+    LuaEngine(LuaEngine&&) = delete;
+    LuaEngine& operator=(LuaEngine&&) = delete;
+
     bool init();
     void shutdown();
 
@@ -18,7 +23,7 @@ public:
 private:
     LuaEngine() = default;
 
-    lua_State* _state = nullptr;
+    lua_State* _state{nullptr};
 };
 
 } // namespace zocos

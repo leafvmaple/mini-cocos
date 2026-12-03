@@ -20,7 +20,7 @@ protected:
 
 private:
     mstd::vector<Rect> _frames;
-    float _delayPerFrame = 0.1f;
+    float _delayPerFrame{0.1f};
 };
 
 } // namespace zocos

@@ -89,9 +89,9 @@ public:
 
 private:
     struct Control {
-        lua_State* state = nullptr;
-        int ref = LUA_NOREF;
-        mstd::size_t owners = 0;
+        lua_State* state{nullptr};
+        int ref{LUA_NOREF};
+        mstd::size_t owners{0};
     };
 
     void release() {
@@ -105,7 +105,7 @@ private:
         _control = nullptr;
     }
 
-    Control* _control = nullptr;
+    Control* _control{nullptr};
 };
 
 bool hasMetatable(lua_State* tolua_S, int index, const char* metatableName) {

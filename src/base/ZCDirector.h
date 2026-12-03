@@ -20,6 +20,11 @@ class Director : public ViewDelegate {
 public:
     static Director& getInstance();
 
+    Director(const Director&) = delete;
+    Director& operator=(const Director&) = delete;
+    Director(Director&&) = delete;
+    Director& operator=(Director&&) = delete;
+
     bool init(int width, int height, const char* title);
     void shutdown();
 
@@ -68,9 +73,9 @@ private:
     };
 
     struct SceneOperation {
-        SceneOperationType type = SceneOperationType::Replace;
-        Scene* scene = nullptr;
-        float fadeDuration = 0.f;
+        SceneOperationType type{SceneOperationType::Replace};
+        Scene* scene{nullptr};
+        float fadeDuration{0.f};
     };
 
     void onFramebufferResize(int w, int h);
@@ -97,15 +102,15 @@ private:
     void onViewMouseScrollEvent(float offsetX, float offsetY, float x, float y) override;
 
     mstd::unique_ptr<View> _view;
-    Scene* _runningScene = nullptr;
+    Scene* _runningScene{nullptr};
     mstd::vector<Scene*> _sceneStack;
     mstd::vector<SceneOperation> _pendingSceneOperations;
-    Scene* _nextScene = nullptr;
-    float _transitionDuration = 0.f;
-    float _transitionElapsed = 0.f;
-    bool _transitionSceneSwitched = false;
-    bool _insideMainLoop = false;
-    bool _applyingSceneOperations = false;
+    Scene* _nextScene{nullptr};
+    float _transitionDuration{0.f};
+    float _transitionElapsed{0.f};
+    bool _transitionSceneSwitched{false};
+    bool _insideMainLoop{false};
+    bool _applyingSceneOperations{false};
     Scheduler _scheduler;
     ActionManager _actionManager;
     EventDispatcher _eventDispatcher;
@@ -114,15 +119,15 @@ private:
     mstd::unique_ptr<TextureCache> _textureCache;
     mstd::unique_ptr<FontCache> _fontCache;
     mstd::unique_ptr<FontAtlasCache> _fontAtlasCache;
-    Mat4 _projection = Mat4::identity();
-    int _fbWidth = 0;
-    int _fbHeight = 0;
-    float _mouseX = 0.f;
-    float _mouseY = 0.f;
-    bool _hasMousePosition = false;
+    Mat4 _projection{Mat4::identity()};
+    int _fbWidth{0};
+    int _fbHeight{0};
+    float _mouseX{0.f};
+    float _mouseY{0.f};
+    bool _hasMousePosition{false};
     Touch _mouseTouch;
-    bool _mouseTouchActive = false;
-    double _lastTime = 0.0;
+    bool _mouseTouchActive{false};
+    double _lastTime{0.0};
 };
 
 } // namespace zocos

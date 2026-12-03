@@ -28,6 +28,8 @@ public:
 
     FontAtlasCache(const FontAtlasCache&) = delete;
     FontAtlasCache& operator=(const FontAtlasCache&) = delete;
+    FontAtlasCache(FontAtlasCache&&) = delete;
+    FontAtlasCache& operator=(FontAtlasCache&&) = delete;
 
     FontAtlas* getFontAtlasTTF(const mstd::string& fontPath, float fontSize);
 

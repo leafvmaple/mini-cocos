@@ -8,6 +8,11 @@ class FileUtils {
 public:
     virtual ~FileUtils() = default;
 
+    FileUtils(const FileUtils&) = delete;
+    FileUtils& operator=(const FileUtils&) = delete;
+    FileUtils(FileUtils&&) = delete;
+    FileUtils& operator=(FileUtils&&) = delete;
+
     static FileUtils& getInstance();
 
     bool getDataFromFile(const mstd::string& filename, mstd::vector<unsigned char>& outData) const;

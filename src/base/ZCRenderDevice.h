@@ -16,15 +16,15 @@ enum class TextureDataOrigin : mstd::uint8_t {
 };
 
 struct TextureUploadData {
-    const unsigned char* pixels = nullptr;
-    int rowPitchBytes = 0;
-    TextureDataOrigin origin = TextureDataOrigin::TopLeft;
+    const unsigned char* pixels{nullptr};
+    int rowPitchBytes{0};
+    TextureDataOrigin origin{TextureDataOrigin::TopLeft};
 };
 
 struct TextureCreateInfo {
-    int width = 0;
-    int height = 0;
-    TextureFormat format = TextureFormat::RGBA8Unorm;
+    int width{0};
+    int height{0};
+    TextureFormat format{TextureFormat::RGBA8Unorm};
     TextureUploadData initialData{};
 };
 

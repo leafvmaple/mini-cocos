@@ -29,9 +29,9 @@ public:
 protected:
     Action() = default;
 
-    Node* _target = nullptr;
-    Node* _originalTarget = nullptr;
-    int _tag = InvalidTag;
+    Node* _target{nullptr};
+    Node* _originalTarget{nullptr};
+    int _tag{InvalidTag};
 };
 
 class FiniteTimeAction : public Action {
@@ -41,7 +41,7 @@ public:
 protected:
     explicit FiniteTimeAction(float duration);
 
-    float _duration = 0.f;
+    float _duration{0.f};
 };
 
 class ActionInstant : public FiniteTimeAction {
@@ -55,7 +55,7 @@ protected:
     ActionInstant();
 
 private:
-    bool _done = false;
+    bool _done{false};
 };
 
 class CallFunc : public ActionInstant {
@@ -83,7 +83,7 @@ protected:
     explicit RemoveSelf(bool cleanup);
 
 private:
-    bool _cleanup = true;
+    bool _cleanup{true};
 };
 
 class Sequence : public Action {
@@ -102,7 +102,7 @@ protected:
 
 private:
     mstd::vector<Action*> _actions;
-    mstd::size_t _currentIndex = 0;
+    mstd::size_t _currentIndex{0};
 };
 
 class Spawn : public Action {
@@ -138,9 +138,9 @@ protected:
     Repeat(Action* action, int times);
 
 private:
-    Action* _innerAction = nullptr;
-    int _times = 0;
-    int _total = 0;
+    Action* _innerAction{nullptr};
+    int _times{0};
+    int _total{0};
 };
 
 class RepeatForever : public Action {
@@ -158,7 +158,7 @@ protected:
     explicit RepeatForever(Action* action);
 
 private:
-    Action* _innerAction = nullptr;
+    Action* _innerAction{nullptr};
 };
 
 } // namespace zocos

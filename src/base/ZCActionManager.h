@@ -31,10 +31,10 @@ public:
 
 private:
     struct Entry {
-        Node* target = nullptr;
-        Action* action = nullptr;
-        bool removed = false;
-        bool paused = false;
+        Node* target{nullptr};
+        Action* action{nullptr};
+        bool removed{false};
+        bool paused{false};
     };
 
     template <typename Fn>
@@ -93,8 +93,8 @@ private:
     void compactVector(mstd::vector<Entry>& entries);
     void releaseEntry(Entry& entry);
 
-    bool _updating = false;
-    bool _compacting = false;
+    bool _updating{false};
+    bool _compacting{false};
     mstd::vector<Entry> _entries;
     mstd::vector<Entry> _pendingEntries;
 };
