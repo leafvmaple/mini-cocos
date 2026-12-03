@@ -372,10 +372,11 @@ void EventDispatcher::sortEventListeners(EventListenerVector& listeners) {
                               if (!a.target || !b.target) {
                                   return a.target != nullptr;
                               }
-                              const RenderSortKey keyA = a.target->getRenderSortKey();
-                              const RenderSortKey keyB = b.target->getRenderSortKey();
-                              if (keyA != keyB) {
-                                  return keyA > keyB;
+                              if (a.target->getRenderLayer() != b.target->getRenderLayer()) {
+                                  return a.target->getRenderLayer() > b.target->getRenderLayer();
+                              }
+                              if (a.target->getGlobalZOrder() != b.target->getGlobalZOrder()) {
+                                  return a.target->getGlobalZOrder() > b.target->getGlobalZOrder();
                               }
                               return _nodePriorityMap[a.target] > _nodePriorityMap[b.target];
                           });
