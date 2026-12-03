@@ -24,7 +24,7 @@ public:
     void setSceneGraphRoot(Node* root) {
         _sceneGraphRoot = root;
         for (auto& entry : _listenerMap) {
-            entry.second._dirtyNodePriority = true;
+            entry.second.sceneGraph().dirty = true;
         }
     }
 
@@ -41,14 +41,30 @@ private:
 
     using ListenerVector = mstd::vector<ListenerEntry>;
 
-    struct EventListenerVector {
-        ListenerVector _fixedListeners;
-        ListenerVector _nodeListeners;
-        mstd::size_t _gt0Index = 0;
-        bool _dirtyFixedPriority = false;
-        bool _dirtyNodePriority = false;
+    struct ListenerBucket {
+        ListenerVector entries;
+        bool dirty = false;
 
-        bool empty() const { return _fixedListeners.empty() && _nodeListeners.empty(); }
+        bool empty() const { return entries.empty(); }
+    };
+
+    enum BucketIndex : mstd::size_t {
+        BeforeNode = 0,
+        SceneGraph = 1,
+        AfterNode = 2,
+    };
+
+    struct EventListenerVector {
+        mstd::array<ListenerBucket, 3> buckets;
+
+        ListenerBucket& beforeNode() { return buckets[BeforeNode]; }
+        ListenerBucket& sceneGraph() { return buckets[SceneGraph]; }
+        ListenerBucket& afterNode() { return buckets[AfterNode]; }
+
+        bool empty() const {
+            return buckets[BeforeNode].empty() && buckets[SceneGraph].empty() &&
+                   buckets[AfterNode].empty();
+        }
     };
 
     using ListenerCondition = mstd::function<bool(const ListenerEntry&)>;

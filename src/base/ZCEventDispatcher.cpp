@@ -80,8 +80,9 @@ void EventDispatcher::removeEventListenersIf(const ListenerCondition& condition)
 
     if (isDispatching()) {
         for (auto& [_, listeners] : _listenerMap) {
-            markInVector(listeners._fixedListeners);
-            markInVector(listeners._nodeListeners);
+            for (auto& bucket : listeners.buckets) {
+                markInVector(bucket.entries);
+            }
         }
 
         markInVector(_toAddedListeners);
@@ -90,10 +91,11 @@ void EventDispatcher::removeEventListenersIf(const ListenerCondition& condition)
 
     for (auto it = _listenerMap.begin(); it != _listenerMap.end();) {
         auto& listeners = it->second;
-        if (eraseInVector(listeners._fixedListeners))
-            listeners._dirtyFixedPriority = true;
-        if (eraseInVector(listeners._nodeListeners))
-            listeners._dirtyNodePriority = true;
+        for (auto& bucket : listeners.buckets) {
+            if (eraseInVector(bucket.entries)) {
+                bucket.dirty = true;
+            }
+        }
 
         if (listeners.empty()) {
             it = _listenerMap.erase(it);
@@ -108,11 +110,10 @@ void EventDispatcher::removeEventListenersIf(const ListenerCondition& condition)
 void EventDispatcher::removeAllEventListeners() {
     if (isDispatching()) {
         for (auto& [_, listeners] : _listenerMap) {
-            for (auto& listener : listeners._fixedListeners) {
-                listener.removed = true;
-            }
-            for (auto& listener : listeners._nodeListeners) {
-                listener.removed = true;
+            for (auto& bucket : listeners.buckets) {
+                for (auto& listener : bucket.entries) {
+                    listener.removed = true;
+                }
             }
         }
 
@@ -123,11 +124,10 @@ void EventDispatcher::removeAllEventListeners() {
     }
 
     for (auto& [_, listeners] : _listenerMap) {
-        for (auto& listener : listeners._fixedListeners) {
-            releaseListenerEntry(listener);
-        }
-        for (auto& listener : listeners._nodeListeners) {
-            releaseListenerEntry(listener);
+        for (auto& bucket : listeners.buckets) {
+            for (auto& listener : bucket.entries) {
+                releaseListenerEntry(listener);
+            }
         }
     }
 
@@ -185,7 +185,7 @@ void EventDispatcher::setDirtyForNode(Node* node) {
     }
 
     for (auto& [_, listeners] : _listenerMap) {
-        listeners._dirtyNodePriority = true;
+        listeners.sceneGraph().dirty = true;
     }
 }
 
@@ -269,15 +269,12 @@ void EventDispatcher::dispatchTouchEvent(EventTouch& event) {
 mstd::size_t EventDispatcher::getListenerCount() const {
     mstd::size_t count = 0;
     for (const auto& [_, listeners] : _listenerMap) {
-        for (const auto& listener : listeners._fixedListeners) {
-            if (!listener.removed && listener.listener) {
-                ++count;
-            }
-        }
-
-        for (const auto& listener : listeners._nodeListeners) {
-            if (!listener.removed && listener.listener && listener.target) {
-                ++count;
+        for (const auto& bucket : listeners.buckets) {
+            for (const auto& listener : bucket.entries) {
+                if (!listener.removed && listener.listener &&
+                    (listener.priority != 0 || listener.target)) {
+                    ++count;
+                }
             }
         }
     }
@@ -312,13 +309,11 @@ void EventDispatcher::forceAddEventListener(ListenerEntry entry) {
     }
 
     auto& listeners = _listenerMap[getListenerID(entry.listener->getType())];
-    if (entry.priority == 0) {
-        listeners._nodeListeners.push_back(entry);
-        listeners._dirtyNodePriority = true;
-    } else {
-        listeners._fixedListeners.push_back(entry);
-        listeners._dirtyFixedPriority = true;
-    }
+    ListenerBucket& bucket = entry.priority < 0    ? listeners.beforeNode()
+                             : entry.priority == 0 ? listeners.sceneGraph()
+                                                   : listeners.afterNode();
+    bucket.entries.push_back(entry);
+    bucket.dirty = true;
 }
 
 void EventDispatcher::updateListeners() {
@@ -343,22 +338,22 @@ void EventDispatcher::updateListeners() {
 }
 
 void EventDispatcher::sortEventListeners(EventListenerVector& listeners) {
-    if (listeners._dirtyFixedPriority) {
-        mstd::stable_sort(
-            listeners._fixedListeners.begin(), listeners._fixedListeners.end(),
-            [](const ListenerEntry& a, const ListenerEntry& b) { return a.priority < b.priority; });
-
-        mstd::size_t index = 0;
-        while (index < listeners._fixedListeners.size() &&
-               listeners._fixedListeners[index].priority < 0) {
-            ++index;
+    auto sortByPriority = [](ListenerBucket& bucket) {
+        if (!bucket.dirty) {
+            return;
         }
+        mstd::stable_sort(bucket.entries.begin(), bucket.entries.end(),
+                          [](const ListenerEntry& a, const ListenerEntry& b) {
+                              return a.priority < b.priority;
+                          });
+        bucket.dirty = false;
+    };
 
-        listeners._gt0Index = index;
-        listeners._dirtyFixedPriority = false;
-    }
+    sortByPriority(listeners.beforeNode());
+    sortByPriority(listeners.afterNode());
 
-    if (listeners._dirtyNodePriority) {
+    auto& sceneGraph = listeners.sceneGraph();
+    if (sceneGraph.dirty) {
         _nodePriorityMap.clear();
         _nodePriorityIndex = 0;
 
@@ -367,7 +362,7 @@ void EventDispatcher::sortEventListeners(EventListenerVector& listeners) {
             visitTarget(rootNode);
         }
 
-        mstd::stable_sort(listeners._nodeListeners.begin(), listeners._nodeListeners.end(),
+        mstd::stable_sort(sceneGraph.entries.begin(), sceneGraph.entries.end(),
                           [this](const ListenerEntry& a, const ListenerEntry& b) {
                               if (!a.target || !b.target) {
                                   return a.target != nullptr;
@@ -381,7 +376,7 @@ void EventDispatcher::sortEventListeners(EventListenerVector& listeners) {
                               return _nodePriorityMap[a.target] > _nodePriorityMap[b.target];
                           });
 
-        listeners._dirtyNodePriority = false;
+        sceneGraph.dirty = false;
     }
 }
 
@@ -407,11 +402,8 @@ void EventDispatcher::visitTarget(Node* node) {
 
 bool EventDispatcher::dispatchEventToListeners(EventListenerVector& listeners,
                                                const ListenerEvent& onEvent) {
-    auto dispatchRange = [&onEvent](ListenerVector& entries, mstd::size_t begin, mstd::size_t end,
-                                    bool nodePriority) {
-        const mstd::size_t clampedEnd = mstd::min(end, entries.size());
-        for (mstd::size_t i = begin; i < clampedEnd; ++i) {
-            auto& listenerEntry = entries[i];
+    auto dispatchList = [&onEvent](ListenerVector& entries, bool nodePriority) {
+        for (auto& listenerEntry : entries) {
             if (listenerEntry.removed || !listenerEntry.listener) {
                 continue;
             }
@@ -435,16 +427,9 @@ bool EventDispatcher::dispatchEventToListeners(EventListenerVector& listeners,
         return false;
     };
 
-    if (dispatchRange(listeners._fixedListeners, 0, listeners._gt0Index, false)) {
-        return true;
-    }
-
-    if (dispatchRange(listeners._nodeListeners, 0, listeners._nodeListeners.size(), true)) {
-        return true;
-    }
-
-    return dispatchRange(listeners._fixedListeners, listeners._gt0Index,
-                         listeners._fixedListeners.size(), false);
+    return dispatchList(listeners.beforeNode().entries, false) ||
+           dispatchList(listeners.sceneGraph().entries, true) ||
+           dispatchList(listeners.afterNode().entries, false);
 }
 
 bool EventDispatcher::cleanRemovedListenersInVector(ListenerVector& listeners) {
@@ -464,13 +449,10 @@ bool EventDispatcher::cleanRemovedListenersInVector(ListenerVector& listeners) {
 void EventDispatcher::cleanToRemovedListeners() {
     for (auto it = _listenerMap.begin(); it != _listenerMap.end();) {
         auto& listeners = it->second;
-
-        if (cleanRemovedListenersInVector(listeners._fixedListeners)) {
-            listeners._dirtyFixedPriority = true;
-        }
-
-        if (cleanRemovedListenersInVector(listeners._nodeListeners)) {
-            listeners._dirtyNodePriority = true;
+        for (auto& bucket : listeners.buckets) {
+            if (cleanRemovedListenersInVector(bucket.entries)) {
+                bucket.dirty = true;
+            }
         }
 
         if (listeners.empty()) {
