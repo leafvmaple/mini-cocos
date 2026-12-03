@@ -40,12 +40,14 @@ private:
         GLint firstVertex{};
         GLsizei vertexCount{};
         Mat4 mvp{Mat4::identity()};
+        BlendMode blendMode{BlendMode::AlphaBlend};
         bool hasScissor{};
         ScissorRect scissor{};
     };
 
     bool ensureSpritePipeline();
     void ensureSpriteGeometry();
+    GLuint ensureWhiteTexture();
     void drawQuads(const RenderCommand& command);
     GLint appendVertices(const QuadVertex* vertices, mstd::size_t vertexCount, float opacity);
     void flushDrawCommands();
@@ -60,6 +62,7 @@ private:
     GLint _spriteLocTex{-1};
     GLuint _spriteVao{};
     GLuint _spriteVbo{};
+    GLuint _whiteTexture{};
 
     // Like the Vulkan backend: accumulate every batch's vertices into one
     // buffer for the frame and record per-batch draws, so the whole frame

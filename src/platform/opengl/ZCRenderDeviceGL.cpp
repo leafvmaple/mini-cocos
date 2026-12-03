@@ -76,6 +76,10 @@ RenderDeviceGL::~RenderDeviceGL() {
     }
     _textures.clear();
 
+    if (_whiteTexture) {
+        glDeleteTextures(1, &_whiteTexture);
+        _whiteTexture = 0;
+    }
     if (_spriteVbo) {
         glDeleteBuffers(1, &_spriteVbo);
         _spriteVbo = 0;
@@ -289,12 +293,31 @@ void RenderDeviceGL::ensureSpriteGeometry() {
     glGenBuffers(1, &_spriteVbo);
 }
 
+GLuint RenderDeviceGL::ensureWhiteTexture() {
+    if (_whiteTexture) {
+        return _whiteTexture;
+    }
+
+    constexpr unsigned char kWhitePixel[4] = {255, 255, 255, 255};
+    glGenTextures(1, &_whiteTexture);
+    glBindTexture(GL_TEXTURE_2D, _whiteTexture);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, kWhitePixel);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    return _whiteTexture;
+}
+
 void RenderDeviceGL::drawQuads(const RenderCommand& command) {
     if (command.vertices.empty()) {
         return;
     }
 
-    const GLuint texId = getTextureId(command.texture);
+    const GLuint texId =
+        command.texture.isValid() ? getTextureId(command.texture) : ensureWhiteTexture();
     if (!texId) {
         return;
     }
@@ -303,8 +326,8 @@ void RenderDeviceGL::drawQuads(const RenderCommand& command) {
         appendVertices(command.vertices.data(), command.vertices.size(), command.opacity);
     _pendingDraws.push_back(GLPendingDraw{texId, firstVertex,
                                           static_cast<GLsizei>(command.vertices.size()),
-                                          _projection * command.world, command.hasScissor,
-                                          command.scissor});
+                                          _projection * command.world, command.blendMode,
+                                          command.hasScissor, command.scissor});
 }
 
 GLint RenderDeviceGL::appendVertices(const QuadVertex* vertices, mstd::size_t vertexCount,
@@ -356,9 +379,36 @@ void RenderDeviceGL::flushDrawCommands() {
     glActiveTexture(GL_TEXTURE0);
     glUniform1i(_spriteLocTex, 0);
 
+    auto applyBlendMode = [](BlendMode mode) {
+        switch (mode) {
+        case BlendMode::Opaque:
+            glDisable(GL_BLEND);
+            break;
+        case BlendMode::AlphaBlend:
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            break;
+        case BlendMode::Additive:
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+            break;
+        case BlendMode::Premultiplied:
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            break;
+        }
+    };
+
+    BlendMode activeBlendMode = BlendMode::AlphaBlend;
+    applyBlendMode(activeBlendMode);
+
     for (const GLPendingDraw& draw : _pendingDraws) {
         if (draw.vertexCount == 0 || draw.textureId == 0) {
             continue;
+        }
+        if (draw.blendMode != activeBlendMode) {
+            activeBlendMode = draw.blendMode;
+            applyBlendMode(activeBlendMode);
         }
         if (draw.hasScissor) {
             const mstd::int64_t x0 = mstd::max<mstd::int64_t>(0, draw.scissor.x);

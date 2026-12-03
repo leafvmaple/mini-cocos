@@ -168,9 +168,13 @@ void SoftwareRenderDevice::updateTextureRegion(TextureHandle handle, int x, int 
 void SoftwareRenderDevice::submit(const RenderCommand& command) {
     if (!_frameReady || !finite(command.opacity))
         return;
-    auto it = _textures.find(command.texture.value);
-    if (it == _textures.end())
-        return;
+    const Texture* texture = nullptr;
+    if (command.texture.isValid()) {
+        auto it = _textures.find(command.texture.value);
+        if (it == _textures.end())
+            return;
+        texture = &it->second;
+    }
     const Mat4 mvp = _projection * command.world;
     // Existing RenderCommand/Renderer is an affine 2D pipeline. Do not silently
     // pretend to support perspective interpolation.
@@ -208,11 +212,11 @@ void SoftwareRenderDevice::submit(const RenderCommand& command) {
             valid = valid && finite(v[j].x) && finite(v[j].y) && finite(v[j].u) && finite(v[j].v);
         }
         if (valid)
-            drawTriangle(v[0], v[1], v[2], it->second, clip);
+            drawTriangle(v[0], v[1], v[2], texture, clip, command.blendMode);
     }
 }
-void SoftwareRenderDevice::drawTriangle(Vertex a, Vertex b, Vertex c, const Texture& texture,
-                                        const ClipBounds& clip) {
+void SoftwareRenderDevice::drawTriangle(Vertex a, Vertex b, Vertex c, const Texture* texture,
+                                        const ClipBounds& clip, BlendMode blendMode) {
     Vertex polygon[12] = {a, b, c};
     int count = 3;
     // Clip before fixed-point conversion, so large offscreen coordinates cannot
@@ -255,10 +259,10 @@ void SoftwareRenderDevice::drawTriangle(Vertex a, Vertex b, Vertex c, const Text
             polygon[i] = clipped[i];
     }
     for (int i = 1; i + 1 < count; ++i)
-        rasterize(polygon[0], polygon[i], polygon[i + 1], texture, clip);
+        rasterize(polygon[0], polygon[i], polygon[i + 1], texture, clip, blendMode);
 }
-void SoftwareRenderDevice::rasterize(Vertex a, Vertex b, Vertex c, const Texture& texture,
-                                     const ClipBounds& clip) {
+void SoftwareRenderDevice::rasterize(Vertex a, Vertex b, Vertex c, const Texture* texture,
+                                     const ClipBounds& clip, BlendMode blendMode) {
     Point pa = point(a.x, a.y), pb = point(b.x, b.y), pc = point(c.x, c.y);
     auto area = edge(pa, pb, pc);
     if (!area)
@@ -295,11 +299,12 @@ void SoftwareRenderDevice::rasterize(Vertex a, Vertex b, Vertex c, const Texture
     mstd::int64_t rowEb = edge(pc, pa, p0);
     mstd::int64_t rowEc = edge(pa, pb, p0);
 
-    const bool isA8 = texture.bytesPerPixel == 1;
-    const double texW = static_cast<double>(texture.width);
-    const double texH = static_cast<double>(texture.height);
-    const int maxTexX = texture.width - 1;
-    const int maxTexY = texture.height - 1;
+    const bool hasTexture = texture != nullptr;
+    const bool isA8 = hasTexture && texture->bytesPerPixel == 1;
+    const double texW = hasTexture ? static_cast<double>(texture->width) : 0.0;
+    const double texH = hasTexture ? static_cast<double>(texture->height) : 0.0;
+    const int maxTexX = hasTexture ? texture->width - 1 : 0;
+    const int maxTexY = hasTexture ? texture->height - 1 : 0;
 
     for (int y = y0; y <= y1; ++y) {
         mstd::int64_t ea = rowEa;
@@ -316,41 +321,78 @@ void SoftwareRenderDevice::rasterize(Vertex a, Vertex b, Vertex c, const Texture
                 return va * wa + vb * wb + vc * wc;
             };
             const double vAlpha = interpolate(a.a, b.a, c.a);
-            if (vAlpha <= 0.0)
+            if ((blendMode == BlendMode::AlphaBlend || blendMode == BlendMode::Additive) &&
+                vAlpha <= 0.0) {
                 continue;
-            const double u = mstd::clamp(interpolate(a.u, b.u, c.u), 0.0, 1.0);
-            const double v = mstd::clamp(interpolate(a.v, b.v, c.v), 0.0, 1.0);
-            const int tx = mstd::min(maxTexX, static_cast<int>(u * texW));
-            const int ty = maxTexY - mstd::min(maxTexY, static_cast<int>(v * texH));
-            const auto* texel =
-                texture.pixels.data() +
-                (static_cast<mstd::size_t>(ty) * texture.width + tx) * texture.bytesPerPixel;
-            const unsigned char texAlpha = isA8 ? texel[0] : texel[3];
-            if (texAlpha == 0)
-                continue;
+            }
 
-            auto* dst = rowDst + static_cast<mstd::size_t>(x) * 4;
             const double r = interpolate(a.r, b.r, c.r);
             const double g = interpolate(a.g, b.g, c.g);
             const double bl = interpolate(a.b, b.b, c.b);
-            const double srcR = isA8 ? r : r * (texel[0] * (1.0 / 255.0));
-            const double srcG = isA8 ? g : g * (texel[1] * (1.0 / 255.0));
-            const double srcB = isA8 ? bl : bl * (texel[2] * (1.0 / 255.0));
+            unsigned char texAlpha = 255;
+            double srcR = r;
+            double srcG = g;
+            double srcB = bl;
 
-            if (vAlpha >= 255.0 && texAlpha == 255) {
+            if (hasTexture) {
+                const double u = mstd::clamp(interpolate(a.u, b.u, c.u), 0.0, 1.0);
+                const double v = mstd::clamp(interpolate(a.v, b.v, c.v), 0.0, 1.0);
+                const int tx = mstd::min(maxTexX, static_cast<int>(u * texW));
+                const int ty = maxTexY - mstd::min(maxTexY, static_cast<int>(v * texH));
+                const auto* texel =
+                    texture->pixels.data() +
+                    (static_cast<mstd::size_t>(ty) * texture->width + tx) * texture->bytesPerPixel;
+                texAlpha = isA8 ? texel[0] : texel[3];
+                if ((blendMode == BlendMode::AlphaBlend || blendMode == BlendMode::Additive) &&
+                    texAlpha == 0) {
+                    continue;
+                }
+                if (!isA8) {
+                    srcR = r * (texel[0] * (1.0 / 255.0));
+                    srcG = g * (texel[1] * (1.0 / 255.0));
+                    srcB = bl * (texel[2] * (1.0 / 255.0));
+                }
+            }
+
+            auto* dst = rowDst + static_cast<mstd::size_t>(x) * 4;
+            const double alpha = (vAlpha * (1.0 / 255.0)) * (texAlpha * (1.0 / 255.0));
+            switch (blendMode) {
+            case BlendMode::Opaque:
                 dst[0] = byte(srcR);
                 dst[1] = byte(srcG);
                 dst[2] = byte(srcB);
-                dst[3] = 255;
-            } else {
-                const double alpha = (vAlpha * (1.0 / 255.0)) * (texAlpha * (1.0 / 255.0));
+                dst[3] = byte(alpha * 255.0);
+                break;
+            case BlendMode::AlphaBlend:
+                if (vAlpha >= 255.0 && texAlpha == 255) {
+                    dst[0] = byte(srcR);
+                    dst[1] = byte(srcG);
+                    dst[2] = byte(srcB);
+                    dst[3] = 255;
+                } else {
+                    const double invAlpha = 1.0 - alpha;
+                    dst[0] = byte(srcR * alpha + dst[0] * invAlpha);
+                    dst[1] = byte(srcG * alpha + dst[1] * invAlpha);
+                    dst[2] = byte(srcB * alpha + dst[2] * invAlpha);
+                    // Straight-alpha source-over, matching Vulkan. GL historically
+                    // uses SRC_ALPHA for alpha too; RGB results are identical.
+                    dst[3] = byte(255.0 * alpha + dst[3] * invAlpha);
+                }
+                break;
+            case BlendMode::Additive:
+                dst[0] = byte(srcR * alpha + dst[0]);
+                dst[1] = byte(srcG * alpha + dst[1]);
+                dst[2] = byte(srcB * alpha + dst[2]);
+                dst[3] = byte(255.0 * alpha + dst[3]);
+                break;
+            case BlendMode::Premultiplied: {
                 const double invAlpha = 1.0 - alpha;
-                dst[0] = byte(srcR * alpha + dst[0] * invAlpha);
-                dst[1] = byte(srcG * alpha + dst[1] * invAlpha);
-                dst[2] = byte(srcB * alpha + dst[2] * invAlpha);
-                // Straight-alpha source-over, matching Vulkan. GL historically
-                // uses SRC_ALPHA for alpha too; RGB results are identical.
+                dst[0] = byte(srcR + dst[0] * invAlpha);
+                dst[1] = byte(srcG + dst[1] * invAlpha);
+                dst[2] = byte(srcB + dst[2] * invAlpha);
                 dst[3] = byte(255.0 * alpha + dst[3] * invAlpha);
+                break;
+            }
             }
         }
         rowEa += deaDy;

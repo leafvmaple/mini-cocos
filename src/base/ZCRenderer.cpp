@@ -65,12 +65,15 @@ RenderCommand& Renderer::acquireMergedSlot() {
 }
 
 void Renderer::addDrawSprite(const Mat4& world, const Size& contentSize, TextureHandle texture,
-                             float opacity, RenderSortKey sortKey) {
-    addDrawSprite(world, contentSize, texture, Rect{0.f, 0.f, 1.f, 1.f}, opacity, sortKey);
+                             float opacity, RenderSortKey sortKey, const Color4B& tint,
+                             BlendMode blendMode) {
+    addDrawSprite(world, contentSize, texture, Rect{0.f, 0.f, 1.f, 1.f}, opacity, sortKey, tint,
+                  blendMode);
 }
 
 void Renderer::addDrawSprite(const Mat4& world, const Size& contentSize, TextureHandle texture,
-                             const Rect& uvRect, float opacity, RenderSortKey sortKey) {
+                             const Rect& uvRect, float opacity, RenderSortKey sortKey,
+                             const Color4B& tint, BlendMode blendMode) {
     if (!texture.isValid()) {
         return;
     }
@@ -86,7 +89,9 @@ void Renderer::addDrawSprite(const Mat4& world, const Size& contentSize, Texture
     // emit it through the same DrawQuads path as Labels so consecutive
     // same-texture sprites collapse into a single draw call (see flush()).
     const float clampedOpacity = mstd::clamp(opacity * _globalOpacity, 0.f, 1.f);
-    const Color4B color{255, 255, 255, static_cast<mstd::uint8_t>(clampedOpacity * 255.f + 0.5f)};
+    const Color4B color{
+        tint.r, tint.g, tint.b,
+        static_cast<mstd::uint8_t>(static_cast<float>(tint.a) * clampedOpacity + 0.5f)};
     const QuadVertex verts[] = {
         {{0.f, 0.f}, {u0, v0}, color}, {{w, 0.f}, {u1, v0}, color}, {{w, h}, {u1, v1}, color},
         {{0.f, 0.f}, {u0, v0}, color}, {{w, h}, {u1, v1}, color},   {{0.f, h}, {u0, v1}, color},
@@ -98,6 +103,7 @@ void Renderer::addDrawSprite(const Mat4& world, const Size& contentSize, Texture
     cmd.world = world;
     cmd.texture = texture;
     cmd.opacity = 1.f;
+    cmd.blendMode = blendMode;
     cmd.hasScissor = !_scissorStack.empty();
     cmd.scissor = cmd.hasScissor ? _scissorStack.back() : ScissorRect{};
     cmd.vertices.reserve(6);
@@ -108,7 +114,7 @@ void Renderer::addDrawSprite(const Mat4& world, const Size& contentSize, Texture
 
 void Renderer::addDrawQuads(const Mat4& world, TextureHandle texture,
                             const mstd::vector<QuadVertex>& vertices, float opacity,
-                            RenderSortKey sortKey) {
+                            RenderSortKey sortKey, BlendMode blendMode) {
     if (!texture.isValid() || vertices.empty()) {
         return;
     }
@@ -120,6 +126,67 @@ void Renderer::addDrawQuads(const Mat4& world, TextureHandle texture,
     cmd.world = world;
     cmd.texture = texture;
     cmd.opacity = 1.f;
+    cmd.blendMode = blendMode;
+    cmd.hasScissor = !_scissorStack.empty();
+    cmd.scissor = cmd.hasScissor ? _scissorStack.back() : ScissorRect{};
+    cmd.vertices.reserve(vertices.size());
+    for (const QuadVertex& src : vertices) {
+        QuadVertex v = src;
+        if (clampedOpacity < 1.f) {
+            v.color.a =
+                static_cast<mstd::uint8_t>(static_cast<float>(v.color.a) * clampedOpacity + 0.5f);
+        }
+        cmd.vertices.push_back(v);
+    }
+}
+
+void Renderer::addDrawSolidRect(const Mat4& world, const Size& contentSize, const Color4B& color,
+                                float opacity, RenderSortKey sortKey, BlendMode blendMode) {
+    const float w = contentSize.width;
+    const float h = contentSize.height;
+    if (w <= 0.f || h <= 0.f) {
+        return;
+    }
+
+    const float clampedOpacity = mstd::clamp(opacity * _globalOpacity, 0.f, 1.f);
+    const Color4B finalColor{
+        color.r, color.g, color.b,
+        static_cast<mstd::uint8_t>(static_cast<float>(color.a) * clampedOpacity + 0.5f)};
+    const QuadVertex verts[] = {
+        {{0.f, 0.f}, {0.f, 0.f}, finalColor}, {{w, 0.f}, {1.f, 0.f}, finalColor},
+        {{w, h}, {1.f, 1.f}, finalColor},     {{0.f, 0.f}, {0.f, 0.f}, finalColor},
+        {{w, h}, {1.f, 1.f}, finalColor},     {{0.f, h}, {0.f, 1.f}, finalColor},
+    };
+
+    RenderCommand& cmd = acquireCommandSlot();
+    cmd.sortKey = sortKey;
+    cmd.submissionIndex = _submissionCounter++;
+    cmd.world = world;
+    cmd.texture = {};
+    cmd.opacity = 1.f;
+    cmd.blendMode = blendMode;
+    cmd.hasScissor = !_scissorStack.empty();
+    cmd.scissor = cmd.hasScissor ? _scissorStack.back() : ScissorRect{};
+    cmd.vertices.reserve(6);
+    for (const QuadVertex& v : verts) {
+        cmd.vertices.push_back(v);
+    }
+}
+
+void Renderer::addDrawSolidQuads(const Mat4& world, const mstd::vector<QuadVertex>& vertices,
+                                 float opacity, RenderSortKey sortKey, BlendMode blendMode) {
+    if (vertices.empty()) {
+        return;
+    }
+
+    const float clampedOpacity = mstd::clamp(opacity * _globalOpacity, 0.f, 1.f);
+    RenderCommand& cmd = acquireCommandSlot();
+    cmd.sortKey = sortKey;
+    cmd.submissionIndex = _submissionCounter++;
+    cmd.world = world;
+    cmd.texture = {};
+    cmd.opacity = 1.f;
+    cmd.blendMode = blendMode;
     cmd.hasScissor = !_scissorStack.empty();
     cmd.scissor = cmd.hasScissor ? _scissorStack.back() : ScissorRect{};
     cmd.vertices.reserve(vertices.size());
@@ -161,7 +228,7 @@ void Renderer::flush(RenderDevice& device, int framebufferWidth, int framebuffer
                 (!command.hasScissor || prev.scissor == command.scissor);
             if (getRenderLayer(prev.sortKey) == getRenderLayer(command.sortKey) &&
                 prev.texture.value == command.texture.value && prev.opacity == command.opacity &&
-                sameScissor) {
+                prev.blendMode == command.blendMode && sameScissor) {
                 transformVerts(command.world, command.vertices, prev.vertices);
                 continue;
             }
@@ -173,6 +240,7 @@ void Renderer::flush(RenderDevice& device, int framebufferWidth, int framebuffer
         out.world = Mat4::identity();
         out.texture = command.texture;
         out.opacity = command.opacity;
+        out.blendMode = command.blendMode;
         out.hasScissor = command.hasScissor;
         out.scissor = command.scissor;
         transformVerts(command.world, command.vertices, out.vertices);

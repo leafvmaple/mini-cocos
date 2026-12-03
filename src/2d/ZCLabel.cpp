@@ -270,7 +270,8 @@ void Label::updateQuads() {
         quads.push_back({{xR, yT}, {uR, vT}, color});
         quads.push_back({{xL, yT}, {uL, vT}, color});
     }
-    _bakedOpacity = 1.f;
+    _bakedColor = Color4B{};
+    _colorBaked = true;
 }
 
 void Label::draw(Renderer& renderer, const Mat4& world) {
@@ -285,16 +286,18 @@ void Label::draw(Renderer& renderer, const Mat4& world) {
     }
 
     const auto& textures = _fontAtlas->getTextures();
-    const float opacity = getOpacity();
-    if (opacity != _bakedOpacity) {
-        const float clamped = mstd::clamp(opacity, 0.f, 1.f);
-        const mstd::uint8_t alphaByte = static_cast<mstd::uint8_t>(clamped * 255.f + 0.5f);
+    const Color4B displayedColor = getDisplayedColor();
+    const float clampedOpacity = mstd::clamp(getDisplayedOpacity(), 0.f, 1.f);
+    const Color4B targetColor{displayedColor.r, displayedColor.g, displayedColor.b,
+                              static_cast<mstd::uint8_t>(clampedOpacity * 255.f + 0.5f)};
+    if (!_colorBaked || targetColor != _bakedColor) {
         for (auto& quads : _quadsPerPage) {
             for (auto& v : quads) {
-                v.color.a = alphaByte;
+                v.color = targetColor;
             }
         }
-        _bakedOpacity = opacity;
+        _bakedColor = targetColor;
+        _colorBaked = true;
     }
     for (mstd::size_t page = 0; page < _quadsPerPage.size() && page < textures.size(); ++page) {
         const auto& quads = _quadsPerPage[page];

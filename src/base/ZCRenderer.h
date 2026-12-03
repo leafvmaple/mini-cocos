@@ -20,13 +20,22 @@ public:
         return _scissorStack.empty() ? ScissorRect{} : _scissorStack.back();
     }
     void addDrawSprite(const Mat4& world, const Size& contentSize, TextureHandle texture,
-                       float opacity, RenderSortKey sortKey = 0);
+                       float opacity, RenderSortKey sortKey = 0,
+                       const Color4B& tint = Color4B{},
+                       BlendMode blendMode = BlendMode::AlphaBlend);
     void addDrawSprite(const Mat4& world, const Size& contentSize, TextureHandle texture,
                        const Rect& uvRect = Rect{0.f, 0.f, 1.f, 1.f}, float opacity = 1.f,
-                       RenderSortKey sortKey = 0);
+                       RenderSortKey sortKey = 0, const Color4B& tint = Color4B{},
+                       BlendMode blendMode = BlendMode::AlphaBlend);
     void addDrawQuads(const Mat4& world, TextureHandle texture,
                       const mstd::vector<QuadVertex>& vertices, float opacity = 1.f,
-                      RenderSortKey sortKey = 0);
+                      RenderSortKey sortKey = 0, BlendMode blendMode = BlendMode::AlphaBlend);
+    void addDrawSolidRect(const Mat4& world, const Size& contentSize, const Color4B& color,
+                          float opacity = 1.f, RenderSortKey sortKey = 0,
+                          BlendMode blendMode = BlendMode::AlphaBlend);
+    void addDrawSolidQuads(const Mat4& world, const mstd::vector<QuadVertex>& vertices,
+                           float opacity = 1.f, RenderSortKey sortKey = 0,
+                           BlendMode blendMode = BlendMode::AlphaBlend);
     void flush(RenderDevice& device, int framebufferWidth, int framebufferHeight);
     void endFrame();
 

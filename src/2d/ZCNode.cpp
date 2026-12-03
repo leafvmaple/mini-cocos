@@ -169,6 +169,66 @@ mstd::size_t Node::getNumberOfRunningActionsByTag(int tag) const {
                                                                                              tag);
 }
 
+void Node::setOpacity(float opacity) {
+    _opacity = mstd::clamp(opacity, 0.f, 1.f);
+    const float parentOpacity =
+        (_parent && _parent->_cascadeOpacityEnabled) ? _parent->_displayedOpacity : 1.f;
+    updateDisplayedOpacity(parentOpacity);
+}
+
+void Node::setCascadeOpacityEnabled(bool enabled) {
+    if (_cascadeOpacityEnabled == enabled) {
+        return;
+    }
+    _cascadeOpacityEnabled = enabled;
+    const float childParentOpacity = _cascadeOpacityEnabled ? _displayedOpacity : 1.f;
+    for (Node* child : _children) {
+        if (child) {
+            child->updateDisplayedOpacity(childParentOpacity);
+        }
+    }
+}
+
+void Node::updateDisplayedOpacity(float parentOpacity) {
+    _displayedOpacity = mstd::clamp(_opacity * parentOpacity, 0.f, 1.f);
+    const float childParentOpacity = _cascadeOpacityEnabled ? _displayedOpacity : 1.f;
+    for (Node* child : _children) {
+        if (child) {
+            child->updateDisplayedOpacity(childParentOpacity);
+        }
+    }
+}
+
+void Node::setColor(const Color4B& color) {
+    _color = {color.r, color.g, color.b, 255};
+    const Color4B parentColor =
+        (_parent && _parent->_cascadeColorEnabled) ? _parent->_displayedColor : Color4B{};
+    updateDisplayedColor(parentColor);
+}
+
+void Node::setCascadeColorEnabled(bool enabled) {
+    if (_cascadeColorEnabled == enabled) {
+        return;
+    }
+    _cascadeColorEnabled = enabled;
+    const Color4B childParentColor = _cascadeColorEnabled ? _displayedColor : Color4B{};
+    for (Node* child : _children) {
+        if (child) {
+            child->updateDisplayedColor(childParentColor);
+        }
+    }
+}
+
+void Node::updateDisplayedColor(const Color4B& parentColor) {
+    _displayedColor = modulateColorRGB(_color, parentColor);
+    const Color4B childParentColor = _cascadeColorEnabled ? _displayedColor : Color4B{};
+    for (Node* child : _children) {
+        if (child) {
+            child->updateDisplayedColor(childParentColor);
+        }
+    }
+}
+
 void Node::setLocalZOrder(int localZOrder) {
     if (_localZOrder == localZOrder) {
         return;
@@ -236,6 +296,8 @@ void Node::addChild(Node* child, int localZOrder) {
     child->_parent = this;
     child->_localZOrder = localZOrder;
     child->_orderOfArrival = sGlobalOrderOfArrival++;
+    child->updateDisplayedOpacity(_cascadeOpacityEnabled ? _displayedOpacity : 1.f);
+    child->updateDisplayedColor(_cascadeColorEnabled ? _displayedColor : Color4B{});
     _children.push_back(child);
     _reorderChildDirty = true;
     Director::getInstance().getEventDispatcher().setDirtyForNode(child);
@@ -289,6 +351,8 @@ void Node::detachChild(Node* child, bool cleanup) {
         }
         if (child->_parent == this) {
             child->_parent = nullptr;
+            child->updateDisplayedOpacity(1.f);
+            child->updateDisplayedColor(Color4B{});
         }
     }
     child->release();

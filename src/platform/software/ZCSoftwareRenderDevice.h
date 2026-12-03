@@ -93,9 +93,10 @@ private:
     };
     ClipBounds resolveTopLeftBounds(const ScissorRect& rect) const;
     static ClipBounds intersectBounds(const ClipBounds& a, const ClipBounds& b);
-    void drawTriangle(Vertex a, Vertex b, Vertex c, const Texture& texture,
-                      const ClipBounds& clip);
-    void rasterize(Vertex a, Vertex b, Vertex c, const Texture& texture, const ClipBounds& clip);
+    void drawTriangle(Vertex a, Vertex b, Vertex c, const Texture* texture,
+                      const ClipBounds& clip, BlendMode blendMode);
+    void rasterize(Vertex a, Vertex b, Vertex c, const Texture* texture, const ClipBounds& clip,
+                   BlendMode blendMode);
     static bool validBuffer(const PixelBuffer& buffer);
     static bool validUpload(int width, int height, int bpp, const TextureUploadData& data);
 

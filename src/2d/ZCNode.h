@@ -70,8 +70,19 @@ public:
         return true;
     }
 
-    void setOpacity(float opacity) { _opacity = mstd::clamp(opacity, 0.f, 1.f); }
+    void setOpacity(float opacity);
     float getOpacity() const noexcept { return _opacity; }
+    float getDisplayedOpacity() const noexcept { return _displayedOpacity; }
+    void setCascadeOpacityEnabled(bool enabled);
+    bool isCascadeOpacityEnabled() const noexcept { return _cascadeOpacityEnabled; }
+    void updateDisplayedOpacity(float parentOpacity);
+
+    void setColor(const Color4B& color);
+    const Color4B& getColor() const noexcept { return _color; }
+    const Color4B& getDisplayedColor() const noexcept { return _displayedColor; }
+    void setCascadeColorEnabled(bool enabled);
+    bool isCascadeColorEnabled() const noexcept { return _cascadeColorEnabled; }
+    void updateDisplayedColor(const Color4B& parentColor);
 
     void setTag(int t) noexcept { _tag = t; }
     int getTag() const noexcept { return _tag; }
@@ -172,6 +183,11 @@ protected:
     Size _contentSize{};
     bool _visible{true};
     float _opacity{1.f};
+    float _displayedOpacity{1.f};
+    bool _cascadeOpacityEnabled{true};
+    Color4B _color{};
+    Color4B _displayedColor{};
+    bool _cascadeColorEnabled{true};
     int _tag{-1};
     int _localZOrder{};
     int _globalZOrder{};

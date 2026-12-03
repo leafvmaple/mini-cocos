@@ -138,7 +138,8 @@ void Button::draw(Renderer& renderer, const Mat4& world) {
 
     updateTitleLayout();
 
-    renderer.addDrawSprite(world, _contentSize, texture, getOpacity(), getRenderSortKey());
+    renderer.addDrawSprite(world, _contentSize, texture, getDisplayedOpacity(), getRenderSortKey(),
+                           getDisplayedColor());
 }
 
 bool Button::ensureTextures() {

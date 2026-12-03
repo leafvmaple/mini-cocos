@@ -18,6 +18,7 @@ struct FakeDevice : public RenderDevice {
     mstd::vector<mstd::vector<mstd::uint8_t>> vertexAlphasPerDraw;
     mstd::vector<bool> drawHasScissor;
     mstd::vector<ScissorRect> drawScissors;
+    mstd::vector<BlendMode> drawBlendModes;
 
     void beginFrame(const Mat4&, int, int) override { ++beginFrames; }
     void submit(const RenderCommand& command) override {
@@ -33,6 +34,7 @@ struct FakeDevice : public RenderDevice {
         vertexAlphasPerDraw.push_back(mstd::move(alphas));
         drawHasScissor.push_back(command.hasScissor);
         drawScissors.push_back(command.scissor);
+        drawBlendModes.push_back(command.blendMode);
     }
     void endFrame() override { ++endFrames; }
 
@@ -262,4 +264,28 @@ ZC_TEST(renderer_scissor_stack_intersects_and_splits_batches) {
     ZC_CHECK_EQ(device.drawScissors[2].x, 50);
     ZC_CHECK_EQ(device.drawScissors[2].width, 60);
     ZC_CHECK_EQ(device.drawVertexCounts[2], static_cast<mstd::size_t>(12));
+}
+
+ZC_TEST(renderer_batches_solid_rects_and_splits_by_blend_mode) {
+    Renderer renderer;
+    FakeDevice device;
+
+    renderer.beginFrame(Mat4::identity());
+    renderer.addDrawSolidRect(Mat4::identity(), Size{20.f, 20.f}, Color4B{255, 0, 0, 128}, 1.f, 0,
+                              BlendMode::AlphaBlend);
+    renderer.addDrawSolidRect(Mat4::identity(), Size{20.f, 20.f}, Color4B{0, 255, 0, 128}, 1.f, 0,
+                              BlendMode::AlphaBlend);
+    renderer.addDrawSolidRect(Mat4::identity(), Size{20.f, 20.f}, Color4B{0, 0, 255, 255}, 1.f, 0,
+                              BlendMode::Additive);
+    renderer.addDrawSolidRect(Mat4::identity(), Size{20.f, 20.f}, Color4B{10, 20, 30, 255}, 1.f, 0,
+                              BlendMode::Opaque);
+    renderer.flush(device, 800, 600);
+    renderer.endFrame();
+
+    ZC_CHECK_EQ(device.drawVertexCounts.size(), static_cast<mstd::size_t>(3));
+    ZC_CHECK_EQ(device.drawTextureValues[0], static_cast<mstd::uint32_t>(0));
+    ZC_CHECK_EQ(device.drawVertexCounts[0], static_cast<mstd::size_t>(12));
+    ZC_CHECK(device.drawBlendModes[0] == BlendMode::AlphaBlend);
+    ZC_CHECK(device.drawBlendModes[1] == BlendMode::Additive);
+    ZC_CHECK(device.drawBlendModes[2] == BlendMode::Opaque);
 }

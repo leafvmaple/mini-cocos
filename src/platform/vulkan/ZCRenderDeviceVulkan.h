@@ -42,6 +42,7 @@ private:
         uint32_t firstVertex{};
         uint32_t vertexCount{};
         Mat4 mvp{Mat4::identity()};
+        BlendMode blendMode{BlendMode::AlphaBlend};
         bool hasScissor{};
         ScissorRect scissor{};
     };
@@ -77,6 +78,7 @@ private:
     bool createSyncObjects();
     bool recreateSwapchain();
     bool ensureVertexBuffer(mstd::size_t requiredSizeBytes);
+    TextureHandle ensureWhiteTexture();
 
     void cleanupSwapchain();
     void cleanup();
@@ -120,7 +122,7 @@ private:
     VkDescriptorPool _textureDescriptorPool{VK_NULL_HANDLE};
     VkSampler _textureSampler{VK_NULL_HANDLE};
     VkPipelineLayout _pipelineLayout{VK_NULL_HANDLE};
-    VkPipeline _graphicsPipeline{VK_NULL_HANDLE};
+    mstd::array<VkPipeline, kBlendModeCount> _graphicsPipelines{};
     mstd::vector<VkFramebuffer> _framebuffers;
 
     VkCommandPool _commandPool{VK_NULL_HANDLE};
@@ -143,6 +145,7 @@ private:
     mstd::vector<PendingDraw> _pendingDraws;
 
     mstd::unordered_map<mstd::uint32_t, TextureResource> _textures;
+    TextureHandle _whiteTexture{};
     mstd::uint32_t _nextTextureHandle{1};
 };
 

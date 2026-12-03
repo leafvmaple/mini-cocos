@@ -30,6 +30,15 @@ struct TextureHandle {
     }
 };
 
+enum class BlendMode : mstd::uint8_t {
+    AlphaBlend = 0,
+    Additive = 1,
+    Premultiplied = 2,
+    Opaque = 3,
+};
+
+inline constexpr mstd::size_t kBlendModeCount = 4;
+
 struct Color4B {
     mstd::uint8_t r{255};
     mstd::uint8_t g{255};
@@ -41,6 +50,16 @@ struct Color4B {
     }
     constexpr bool operator!=(const Color4B& other) const noexcept { return !(*this == other); }
 };
+
+[[nodiscard]] inline constexpr mstd::uint8_t modulateChannel(mstd::uint8_t a,
+                                                             mstd::uint8_t b) noexcept {
+    return static_cast<mstd::uint8_t>((static_cast<unsigned int>(a) * b + 127u) / 255u);
+}
+
+[[nodiscard]] inline constexpr Color4B modulateColorRGB(const Color4B& a,
+                                                        const Color4B& b) noexcept {
+    return {modulateChannel(a.r, b.r), modulateChannel(a.g, b.g), modulateChannel(a.b, b.b), a.a};
+}
 
 struct QuadVertex {
     Vec2 position{};
@@ -76,6 +95,7 @@ struct RenderCommand {
     TextureHandle texture{};
     mstd::vector<QuadVertex> vertices;
     float opacity{1.f};
+    BlendMode blendMode{BlendMode::AlphaBlend};
     bool hasScissor{};
     ScissorRect scissor{};
 };

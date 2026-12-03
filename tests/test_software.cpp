@@ -1,5 +1,8 @@
 #include "ZCTestFramework.h"
 #include "base/ZCRenderer.h"
+#include "2d/ZCLayerColor.h"
+#include "base/ZCAutoreleasePool.h"
+#include "base/ZCRenderer.h"
 #include "platform/software/ZCSoftwareRenderDevice.h"
 #include "platform/software/ZCSoftwareViewImpl.h"
 #include <limits>
@@ -284,4 +287,71 @@ ZC_TEST(software_scissor_and_dirty_rect_clip_clear_and_rasterization) {
     ZC_CHECK_EQ(pixel(d, 1, 2)[1], 255); // outside dirty rect preserved
     ZC_CHECK_EQ(pixel(d, 3, 0)[0], 255); // outside dirty rect preserved
     d.clearDirtyRect();
+}
+
+ZC_TEST(software_blend_modes_and_layer_color_translucent_rounded_border) {
+    AutoreleasePool pool("layer color pool");
+    SoftwareRenderDevice d;
+    Renderer r;
+
+    // 1. Verify all 4 BlendModes on untextured solid rects over (100, 50, 20, 255).
+    d.setClearColor({100, 50, 20, 255});
+    r.beginFrame(projection(16, 4));
+    // AlphaBlend: (200, 100, 0) @ ~50% over (100, 50, 20) -> ~(150, 75, 10).
+    r.addDrawSolidRect(Mat4::translate(0.f, 0.f), Size{4.f, 4.f}, Color4B{200, 100, 0, 128}, 1.f, 0,
+                       BlendMode::AlphaBlend);
+    // Additive: (100, 100, 255) @ ~50% + (100, 50, 20) -> ~(150, 100, 148).
+    r.addDrawSolidRect(Mat4::translate(4.f, 0.f), Size{4.f, 4.f}, Color4B{100, 100, 255, 128}, 1.f,
+                       0, BlendMode::Additive);
+    // Premultiplied: src=(80, 40, 20), a=0.5 -> 80 + 100*0.5 = 130, 40 + 50*0.5 = 65, 20 + 20*0.5 = 30.
+    r.addDrawSolidRect(Mat4::translate(8.f, 0.f), Size{4.f, 4.f}, Color4B{80, 40, 20, 128}, 1.f, 0,
+                       BlendMode::Premultiplied);
+    // Opaque: overwrites directly without blending even when alpha < 255.
+    r.addDrawSolidRect(Mat4::translate(12.f, 0.f), Size{4.f, 4.f}, Color4B{12, 34, 56, 80}, 1.f, 0,
+                       BlendMode::Opaque);
+    r.flush(d, 16, 4);
+    r.endFrame();
+
+    ZC_CHECK_NEAR(pixel(d, 1, 1)[0], 150, 2);
+    ZC_CHECK_NEAR(pixel(d, 1, 1)[1], 75, 2);
+    ZC_CHECK_NEAR(pixel(d, 5, 1)[0], 150, 2);
+    ZC_CHECK_NEAR(pixel(d, 5, 1)[1], 100, 2);
+    ZC_CHECK_NEAR(pixel(d, 5, 1)[2], 148, 2);
+    ZC_CHECK_NEAR(pixel(d, 9, 1)[0], 130, 2);
+    ZC_CHECK_NEAR(pixel(d, 9, 1)[1], 65, 2);
+    ZC_CHECK_NEAR(pixel(d, 9, 1)[2], 30, 2);
+    ZC_CHECK_EQ(pixel(d, 13, 1)[0], 12);
+    ZC_CHECK_EQ(pixel(d, 13, 1)[1], 34);
+    ZC_CHECK_EQ(pixel(d, 13, 1)[2], 56);
+    ZC_CHECK_EQ(pixel(d, 13, 1)[3], 80);
+
+    // 2. LayerColor with rounded corners + translucent border + parent cascade opacity.
+    auto* container = Node::create();
+    container->setOpacity(0.5f);
+
+    auto* panel = LayerColor::create(Color4B{200, 0, 0, 255}, 32.f, 32.f);
+    panel->setAnchorPoint({0.f, 0.f});
+    panel->setPosition(0.f, 0.f);
+    panel->setCornerRadius(10.f);
+    panel->setCornerSegments(8);
+    panel->setBorderWidth(4.f);
+    panel->setBorderColor(Color4B{0, 0, 200, 255});
+    container->addChild(panel);
+
+    // Background is black (0, 0, 0, 255). Container opacity 0.5 cascades to panel:
+    // - Corner pixel (0, 0) lies outside the r=10 arc -> stays black (0, 0, 0).
+    // - Border pixel (16, 1) -> blue @ 50% over black -> ~(0, 0, 100) (no fill overlap!).
+    // - Interior center pixel (16, 16) -> red @ 50% over black -> ~(100, 0, 0).
+    d.setClearColor({0, 0, 0, 255});
+    r.beginFrame(projection(32, 32));
+    container->visit(r, Mat4::identity());
+    r.flush(d, 32, 32);
+    r.endFrame();
+
+    ZC_CHECK_EQ(pixel(d, 0, 0)[0], 0);
+    ZC_CHECK_EQ(pixel(d, 0, 0)[2], 0);
+    ZC_CHECK_EQ(pixel(d, 16, 1)[0], 0);
+    ZC_CHECK_NEAR(pixel(d, 16, 1)[2], 100, 2);
+    ZC_CHECK_NEAR(pixel(d, 16, 16)[0], 100, 2);
+    ZC_CHECK_EQ(pixel(d, 16, 16)[2], 0);
 }

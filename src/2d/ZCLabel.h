@@ -85,7 +85,8 @@ private:
     float _contentWidth{};
     float _contentHeight{};
     mstd::uint32_t _atlasVersion{};
-    float _bakedOpacity{-1.f};
+    Color4B _bakedColor{};
+    bool _colorBaked{};
     bool _ready{};
     bool _contentDirty{true};
 };

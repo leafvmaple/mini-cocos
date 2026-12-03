@@ -718,17 +718,38 @@ void RenderDeviceVulkan::updateTextureRegion(TextureHandle texture, int x, int y
     cleanupStaging();
 }
 
+TextureHandle RenderDeviceVulkan::ensureWhiteTexture() {
+    if (_whiteTexture.isValid() && _textures.find(_whiteTexture.value) != _textures.end()) {
+        return _whiteTexture;
+    }
+
+    constexpr unsigned char kWhitePixel[4] = {255, 255, 255, 255};
+    _whiteTexture = createTexture(TextureCreateInfo{
+        1,
+        1,
+        TextureFormat::RGBA8Unorm,
+        TextureUploadData{kWhitePixel, 4, TextureDataOrigin::TopLeft},
+    });
+    return _whiteTexture;
+}
+
 void RenderDeviceVulkan::drawQuads(const RenderCommand& command) {
-    if (_textures.find(command.texture.value) == _textures.end() || command.vertices.empty()) {
+    if (command.vertices.empty()) {
+        return;
+    }
+
+    const TextureHandle texture =
+        command.texture.isValid() ? command.texture : ensureWhiteTexture();
+    if (!texture.isValid() || _textures.find(texture.value) == _textures.end()) {
         return;
     }
 
     const uint32_t firstVertex =
         appendQuadVertices(command.vertices.data(), command.vertices.size(), command.opacity);
-    _pendingDraws.push_back(PendingDraw{command.texture.value, firstVertex,
+    _pendingDraws.push_back(PendingDraw{texture.value, firstVertex,
                                         static_cast<uint32_t>(command.vertices.size()),
-                                        _projection * command.world, command.hasScissor,
-                                        command.scissor});
+                                        _projection * command.world, command.blendMode,
+                                        command.hasScissor, command.scissor});
 }
 
 uint32_t RenderDeviceVulkan::appendQuadVertices(const QuadVertex* vertices, mstd::size_t vertexCount,
@@ -764,7 +785,7 @@ void RenderDeviceVulkan::flushDrawCommands() {
         return;
     }
 
-    if (_graphicsPipeline == VK_NULL_HANDLE && !createGraphicsPipeline()) {
+    if (_graphicsPipelines[0] == VK_NULL_HANDLE && !createGraphicsPipeline()) {
         _pendingVertices.clear();
         _pendingDraws.clear();
         return;
@@ -801,7 +822,9 @@ void RenderDeviceVulkan::flushDrawCommands() {
     const VkRect2D fullScissor{{0, 0}, _swapchainExtent};
     VkBuffer vertexBuffer = _vertexBuffers[_currentFrame];
     VkDeviceSize offsets[] = {0};
-    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _graphicsPipeline);
+    BlendMode activeBlendMode = BlendMode::AlphaBlend;
+    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                      _graphicsPipelines[static_cast<mstd::size_t>(activeBlendMode)]);
     vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
     vkCmdSetScissor(commandBuffer, 0, 1, &fullScissor);
     vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
@@ -809,6 +832,11 @@ void RenderDeviceVulkan::flushDrawCommands() {
     for (const PendingDraw& draw : _pendingDraws) {
         if (draw.vertexCount == 0) {
             continue;
+        }
+        if (draw.blendMode != activeBlendMode) {
+            activeBlendMode = draw.blendMode;
+            vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                              _graphicsPipelines[static_cast<mstd::size_t>(activeBlendMode)]);
         }
 
         const auto textureIt = _textures.find(draw.textureHandle);
@@ -1460,8 +1488,50 @@ bool RenderDeviceVulkan::createGraphicsPipeline() {
     pipelineInfo.renderPass = _renderPass;
     pipelineInfo.subpass = 0;
 
-    const VkResult createPipelineResult = vkCreateGraphicsPipelines(
-        _device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &_graphicsPipeline);
+    auto makeBlendAttachment = [](BlendMode mode) {
+        VkPipelineColorBlendAttachmentState attachment{};
+        attachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
+                                    VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+        attachment.colorBlendOp = VK_BLEND_OP_ADD;
+        attachment.alphaBlendOp = VK_BLEND_OP_ADD;
+        switch (mode) {
+        case BlendMode::Opaque:
+            attachment.blendEnable = VK_FALSE;
+            break;
+        case BlendMode::AlphaBlend:
+            attachment.blendEnable = VK_TRUE;
+            attachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+            attachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+            attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+            attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+            break;
+        case BlendMode::Additive:
+            attachment.blendEnable = VK_TRUE;
+            attachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+            attachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
+            attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+            attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+            break;
+        case BlendMode::Premultiplied:
+            attachment.blendEnable = VK_TRUE;
+            attachment.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+            attachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+            attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+            attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+            break;
+        }
+        return attachment;
+    };
+
+    VkResult createPipelineResult = VK_SUCCESS;
+    for (mstd::size_t i = 0; i < kBlendModeCount; ++i) {
+        colorBlendAttachment = makeBlendAttachment(static_cast<BlendMode>(i));
+        createPipelineResult = vkCreateGraphicsPipelines(
+            _device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &_graphicsPipelines[i]);
+        if (createPipelineResult != VK_SUCCESS) {
+            break;
+        }
+    }
 
     vkDestroyShaderModule(_device, fragShaderModule, nullptr);
     vkDestroyShaderModule(_device, vertShaderModule, nullptr);
@@ -1476,9 +1546,11 @@ bool RenderDeviceVulkan::createGraphicsPipeline() {
 }
 
 void RenderDeviceVulkan::destroyGraphicsPipeline() {
-    if (_graphicsPipeline != VK_NULL_HANDLE) {
-        vkDestroyPipeline(_device, _graphicsPipeline, nullptr);
-        _graphicsPipeline = VK_NULL_HANDLE;
+    for (VkPipeline& pipeline : _graphicsPipelines) {
+        if (pipeline != VK_NULL_HANDLE) {
+            vkDestroyPipeline(_device, pipeline, nullptr);
+            pipeline = VK_NULL_HANDLE;
+        }
     }
     if (_pipelineLayout != VK_NULL_HANDLE) {
         vkDestroyPipelineLayout(_device, _pipelineLayout, nullptr);
@@ -1673,6 +1745,7 @@ void RenderDeviceVulkan::cleanup() {
         for (mstd::uint32_t id : textureIds) {
             destroyTexture(TextureHandle{id});
         }
+        _whiteTexture = {};
 
         for (uint32_t i = 0; i < kMaxFramesInFlight; ++i) {
             if (_vertexBuffers[i] != VK_NULL_HANDLE) {

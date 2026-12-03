@@ -1,6 +1,7 @@
 #include "ZCTestFramework.h"
 
 #include "2d/ZCNode.h"
+#include "base/ZCAutoreleasePool.h"
 #include "base/ZCRenderer.h"
 #include "base/ZCStd.h"
 
@@ -310,4 +311,49 @@ ZC_TEST(node_update_tree_and_on_enter_tolerate_reentrant_child_mutation) {
     ZC_CHECK_EQ(addedOnUpdate.getParent(), &parent);
 
     parent.removeAllChildren();
+}
+
+ZC_TEST(node_cascade_opacity_and_color_propagation) {
+    AutoreleasePool pool("cascade pool");
+    auto* root = Node::create();
+    auto* mid = Node::create();
+    auto* leaf = Node::create();
+
+    root->setOpacity(0.5f);
+    root->setColor({200, 100, 50, 255});
+    mid->setOpacity(0.8f);
+    mid->setColor({128, 255, 255, 255});
+    leaf->setOpacity(0.5f);
+
+    root->addChild(mid);
+    mid->addChild(leaf);
+
+    ZC_CHECK_NEAR(root->getDisplayedOpacity(), 0.5f, 1e-5);
+    ZC_CHECK_NEAR(mid->getDisplayedOpacity(), 0.4f, 1e-5);
+    ZC_CHECK_NEAR(leaf->getDisplayedOpacity(), 0.2f, 1e-5);
+    ZC_CHECK_EQ(mid->getDisplayedColor().r, static_cast<mstd::uint8_t>(100));
+    ZC_CHECK_EQ(mid->getDisplayedColor().g, static_cast<mstd::uint8_t>(100));
+    ZC_CHECK_EQ(mid->getDisplayedColor().b, static_cast<mstd::uint8_t>(50));
+    ZC_CHECK_EQ(leaf->getDisplayedColor(), mid->getDisplayedColor());
+
+    // Disabling cascade on root isolates mid and leaf from root's opacity/color.
+    root->setCascadeOpacityEnabled(false);
+    root->setCascadeColorEnabled(false);
+    ZC_CHECK_NEAR(root->getDisplayedOpacity(), 0.5f, 1e-5);
+    ZC_CHECK_NEAR(mid->getDisplayedOpacity(), 0.8f, 1e-5);
+    ZC_CHECK_NEAR(leaf->getDisplayedOpacity(), 0.4f, 1e-5);
+    ZC_CHECK_EQ(mid->getDisplayedColor().r, static_cast<mstd::uint8_t>(128));
+    ZC_CHECK_EQ(mid->getDisplayedColor().g, static_cast<mstd::uint8_t>(255));
+
+    // Re-enabling cascade and mutating root propagates through the subtree.
+    root->setCascadeOpacityEnabled(true);
+    root->setCascadeColorEnabled(true);
+    root->setOpacity(0.25f);
+    ZC_CHECK_NEAR(leaf->getDisplayedOpacity(), 0.1f, 1e-5);
+
+    // Detaching resets displayed opacity/color back to the child's own values.
+    root->removeChild(mid);
+    ZC_CHECK_NEAR(mid->getDisplayedOpacity(), 0.8f, 1e-5);
+    ZC_CHECK_NEAR(leaf->getDisplayedOpacity(), 0.4f, 1e-5);
+    ZC_CHECK_EQ(mid->getDisplayedColor().r, static_cast<mstd::uint8_t>(128));
 }

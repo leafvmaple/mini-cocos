@@ -20,8 +20,10 @@ public:
     bool initWithFile(const char* path);
     void initWithCheckerboard();
     void setTextureRect(const Rect& rect, bool resetSize = true);
-    const Rect& getTextureRect() const { return _textureRect; }
-    const Size& getTextureSize() const { return _texturePixelSize; }
+    const Rect& getTextureRect() const noexcept { return _textureRect; }
+    const Size& getTextureSize() const noexcept { return _texturePixelSize; }
+    void setBlendMode(BlendMode mode) noexcept { _blendMode = mode; }
+    BlendMode getBlendMode() const noexcept { return _blendMode; }
 
     void draw(Renderer& renderer, const Mat4& world) override;
 
@@ -35,6 +37,7 @@ private:
     TextureHandle _texture{};
     Size _texturePixelSize{};
     Rect _textureRect{};
+    BlendMode _blendMode{BlendMode::AlphaBlend};
     bool _hasTextureRect{};
     bool _ready{};
 };
