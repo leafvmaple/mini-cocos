@@ -1,5 +1,6 @@
 #include "base/ZCDirector.h"
 
+#include "base/ZCFontAtlas.h"
 #include "base/ZCFontAtlasCache.h"
 #include "base/ZCFontCache.h"
 #include "base/ZCPlatformFactory.h"
@@ -30,10 +31,10 @@ public:
     void setDelegate(ViewDelegate* delegate) override { _delegate = delegate; }
 
 private:
-    ViewDelegate* _delegate{nullptr};
-    int _width{0};
-    int _height{0};
-    mutable double _time{0.0};
+    ViewDelegate* _delegate{};
+    int _width{};
+    int _height{};
+    mutable double _time{};
 };
 
 class HeadlessRenderDevice final : public RenderDevice {

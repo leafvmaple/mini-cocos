@@ -23,7 +23,7 @@ public:
 private:
     LuaEngine() = default;
 
-    lua_State* _state{nullptr};
+    lua_State* _state{};
 };
 
 } // namespace zocos

@@ -28,12 +28,7 @@ Label* Label::createWithTTF(Director& director, const mstd::string& text,
     return nullptr;
 }
 
-Label::~Label() {
-    if (_fontAtlas) {
-        _fontAtlas->release();
-        _fontAtlas = nullptr;
-    }
-}
+Label::~Label() = default;
 
 bool Label::init() {
     if (!Node::init()) {
@@ -60,11 +55,7 @@ bool Label::setFontAtlas(FontAtlas* fontAtlas) {
         return true;
     }
 
-    fontAtlas->retain();
-    if (_fontAtlas) {
-        _fontAtlas->release();
-    }
-    _fontAtlas = fontAtlas;
+    _fontAtlas.reset(fontAtlas);
 
     _fontPath = _fontAtlas->getFontPath();
     _fontSize = _fontAtlas->getFontSize();

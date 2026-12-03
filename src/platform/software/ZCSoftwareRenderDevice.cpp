@@ -13,8 +13,8 @@ unsigned char byte(double n) {
 // either direction, including after viewport clipping and reversed winding.
 constexpr mstd::int64_t subpixel = 256;
 struct Point {
-    mstd::int64_t x{0};
-    mstd::int64_t y{0};
+    mstd::int64_t x{};
+    mstd::int64_t y{};
 };
 Point point(double x, double y) {
     return {static_cast<mstd::int64_t>(x * subpixel + 0.5),

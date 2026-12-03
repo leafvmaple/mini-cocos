@@ -26,7 +26,7 @@ private:
     struct Entry {
         TextureHandle texture{};
         Size pixelSize{};
-        int refCount{0};
+        int refCount{};
     };
 
     bool uploadFromPixels(Director& director, const mstd::string& key, int width, int height,

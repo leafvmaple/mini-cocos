@@ -19,7 +19,7 @@ public:
 private:
     struct Entry {
         Font font;
-        int refCount{0};
+        int refCount{};
     };
 
     mstd::unordered_map<mstd::string, Entry> _entriesByKey;

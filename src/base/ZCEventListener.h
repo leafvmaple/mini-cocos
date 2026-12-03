@@ -36,7 +36,7 @@ class EventListenerKeyboard final : public EventListener {
 public:
     using Callback = mstd::function<void(EventKeyboard&)>;
 
-    static EventListenerKeyboard* create(Callback onPressed = {}, Callback onReleased = {});
+    [[nodiscard]] static EventListenerKeyboard* create(Callback onPressed = {}, Callback onReleased = {});
 
     bool init(Callback onPressed = {}, Callback onReleased = {});
 
@@ -58,7 +58,7 @@ public:
     using MoveCallback = Callback;
     using ScrollCallback = Callback;
 
-    static EventListenerMouse* create();
+    [[nodiscard]] static EventListenerMouse* create();
 
     bool init();
 
@@ -80,7 +80,7 @@ public:
     using TouchBeganCallback = mstd::function<bool(Touch&, EventTouch&)>;
     using TouchCallback = mstd::function<void(Touch&, EventTouch&)>;
 
-    static EventListenerTouchOneByOne* create();
+    [[nodiscard]] static EventListenerTouchOneByOne* create();
 
     bool init();
     bool hasCallbacks() const override;
@@ -102,7 +102,7 @@ private:
     void unclaimTouch(int touchId);
 
     mstd::vector<int> _claimedTouchIds;
-    bool _swallowTouches{false};
+    bool _swallowTouches{};
 
     friend class EventDispatcher;
 };

@@ -17,21 +17,21 @@ class Font;
 // the glyph bearing along the pen; offsetY is the distance from the line top
 // to the glyph top (positive for visible glyphs).
 struct LetterDefinition {
-    char32_t utf32Char{0};
-    float U{0.f};
-    float V{0.f};
-    float width{0.f};
-    float height{0.f};
-    float offsetX{0.f};
-    float offsetY{0.f};
-    int textureID{0};
-    int xAdvance{0};
-    bool validDefinition{false};
+    char32_t utf32Char{};
+    float U{};
+    float V{};
+    float width{};
+    float height{};
+    float offsetX{};
+    float offsetY{};
+    int textureID{};
+    int xAdvance{};
+    bool validDefinition{};
 };
 
 class FontAtlas : public Ref {
 public:
-    static FontAtlas* create(Director& director, const mstd::string& fontPath,
+    [[nodiscard]] static FontAtlas* create(Director& director, const mstd::string& fontPath,
                              float fontSize = 24.f);
 
     ~FontAtlas() override;
@@ -75,16 +75,16 @@ private:
     struct AtlasPage {
         mstd::vector<unsigned char> pixels; // A8Unorm (1 byte/pixel), top-left origin.
         TextureHandle texture{};
-        int packCursorX{0};
-        int packCursorY{0};
-        int packRowHeight{0};
-        bool dirty{false};
+        int packCursorX{};
+        int packCursorY{};
+        int packRowHeight{};
+        bool dirty{};
         // Bounding rectangle (TopLeft pixel coords) of glyph writes that
         // have not yet been pushed to GPU. Valid only while `dirty` is true.
-        int dirtyMinX{0};
-        int dirtyMinY{0};
-        int dirtyMaxX{0};
-        int dirtyMaxY{0};
+        int dirtyMinX{};
+        int dirtyMinY{};
+        int dirtyMaxX{};
+        int dirtyMaxY{};
     };
 
     bool prepareLetterDefinition(char32_t utf32Char, LetterDefinition& outDef);
@@ -100,13 +100,13 @@ private:
     void releaseFont();
 
     Director& _director;
-    Font* _font{nullptr};
+    Font* _font{};
     mstd::unique_ptr<stbtt_fontinfo> _fontInfo;
     mstd::string _fontPath;
     float _fontSize{24.f};
     float _scale{1.f};
-    float _fontAscender{0.f};
-    float _fontDescender{0.f};
+    float _fontAscender{};
+    float _fontDescender{};
     float _lineHeight{1.f};
 
     mstd::unordered_map<char32_t, LetterDefinition> _letterDefinitions;
@@ -116,7 +116,7 @@ private:
     int _atlasWidth{1024};
     int _atlasHeight{1024};
     int _maxAtlasPages{kDefaultMaxAtlasPages};
-    mstd::uint32_t _atlasVersion{0};
+    mstd::uint32_t _atlasVersion{};
 };
 
 } // namespace zocos

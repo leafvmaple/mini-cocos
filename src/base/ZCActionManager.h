@@ -1,5 +1,6 @@
 #pragma once
 
+#include "base/ZCRefPtr.h"
 #include "base/ZCStd.h"
 
 namespace zocos {
@@ -9,6 +10,14 @@ class Node;
 
 class ActionManager {
 public:
+    ActionManager();
+    ~ActionManager();
+
+    ActionManager(const ActionManager&) = delete;
+    ActionManager& operator=(const ActionManager&) = delete;
+    ActionManager(ActionManager&&) = delete;
+    ActionManager& operator=(ActionManager&&) = delete;
+
     void addAction(Action* action, Node* target);
 
     void removeAction(Action* action);
@@ -31,10 +40,10 @@ public:
 
 private:
     struct Entry {
-        Node* target{nullptr};
-        Action* action{nullptr};
-        bool removed{false};
-        bool paused{false};
+        RefPtr<Node> target;
+        RefPtr<Action> action;
+        bool removed{};
+        bool paused{};
     };
 
     template <typename Fn>
@@ -93,8 +102,8 @@ private:
     void compactVector(mstd::vector<Entry>& entries);
     void releaseEntry(Entry& entry);
 
-    bool _updating{false};
-    bool _compacting{false};
+    bool _updating{};
+    bool _compacting{};
     mstd::vector<Entry> _entries;
     mstd::vector<Entry> _pendingEntries;
 };

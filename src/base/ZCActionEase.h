@@ -18,16 +18,16 @@ public:
 
 protected:
     explicit ActionEase(ActionInterval* inner);
-    ~ActionEase() override;
+    ~ActionEase() override = default;
 
     virtual float tween(float t) const = 0;
 
-    ActionInterval* _inner{nullptr};
+    RefPtr<ActionInterval> _inner;
 };
 
 class EaseSineIn : public ActionEase {
 public:
-    static EaseSineIn* create(ActionInterval* inner);
+    [[nodiscard]] static EaseSineIn* create(ActionInterval* inner);
 
 protected:
     explicit EaseSineIn(ActionInterval* inner);
@@ -36,7 +36,7 @@ protected:
 
 class EaseSineOut : public ActionEase {
 public:
-    static EaseSineOut* create(ActionInterval* inner);
+    [[nodiscard]] static EaseSineOut* create(ActionInterval* inner);
 
 protected:
     explicit EaseSineOut(ActionInterval* inner);
@@ -45,7 +45,7 @@ protected:
 
 class EaseSineInOut : public ActionEase {
 public:
-    static EaseSineInOut* create(ActionInterval* inner);
+    [[nodiscard]] static EaseSineInOut* create(ActionInterval* inner);
 
 protected:
     explicit EaseSineInOut(ActionInterval* inner);
@@ -54,7 +54,7 @@ protected:
 
 class EaseCubicIn : public ActionEase {
 public:
-    static EaseCubicIn* create(ActionInterval* inner);
+    [[nodiscard]] static EaseCubicIn* create(ActionInterval* inner);
 
 protected:
     explicit EaseCubicIn(ActionInterval* inner);
@@ -63,7 +63,7 @@ protected:
 
 class EaseCubicOut : public ActionEase {
 public:
-    static EaseCubicOut* create(ActionInterval* inner);
+    [[nodiscard]] static EaseCubicOut* create(ActionInterval* inner);
 
 protected:
     explicit EaseCubicOut(ActionInterval* inner);
@@ -72,7 +72,7 @@ protected:
 
 class EaseCubicInOut : public ActionEase {
 public:
-    static EaseCubicInOut* create(ActionInterval* inner);
+    [[nodiscard]] static EaseCubicInOut* create(ActionInterval* inner);
 
 protected:
     explicit EaseCubicInOut(ActionInterval* inner);
@@ -90,7 +90,7 @@ protected:
 
 class EaseIn : public EaseRateAction {
 public:
-    static EaseIn* create(ActionInterval* inner, float rate);
+    [[nodiscard]] static EaseIn* create(ActionInterval* inner, float rate);
 
 protected:
     EaseIn(ActionInterval* inner, float rate);
@@ -99,7 +99,7 @@ protected:
 
 class EaseOut : public EaseRateAction {
 public:
-    static EaseOut* create(ActionInterval* inner, float rate);
+    [[nodiscard]] static EaseOut* create(ActionInterval* inner, float rate);
 
 protected:
     EaseOut(ActionInterval* inner, float rate);
@@ -108,7 +108,7 @@ protected:
 
 class EaseInOut : public EaseRateAction {
 public:
-    static EaseInOut* create(ActionInterval* inner, float rate);
+    [[nodiscard]] static EaseInOut* create(ActionInterval* inner, float rate);
 
 protected:
     EaseInOut(ActionInterval* inner, float rate);

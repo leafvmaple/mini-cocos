@@ -7,17 +7,19 @@
 
 namespace zocos {
 
+ActionManager::ActionManager() = default;
+ActionManager::~ActionManager() = default;
+
 void ActionManager::addAction(Action* action, Node* target) {
     if (!action || !target) {
         return;
     }
 
     const bool paused = isTargetPaused(target);
-    target->retain();
-    action->retain();
-    action->startWithTarget(target);
+    Entry entry{RefPtr<Node>(target), RefPtr<Action>(action), /*removed=*/false, paused};
+    entry.action->startWithTarget(entry.target.get());
 
-    addEntry({target, action, /*removed=*/false, paused});
+    addEntry(mstd::move(entry));
 }
 
 void ActionManager::removeAction(Action* action) {
@@ -95,7 +97,7 @@ Action* ActionManager::getActionByTag(int tag, const Node* target) const {
         return !entry.removed && entry.target == target && entry.action &&
                entry.action->getTag() == tag;
     });
-    return match ? match->action : nullptr;
+    return match ? match->action.get() : nullptr;
 }
 
 mstd::size_t ActionManager::getNumberOfRunningActionsInTarget(const Node* target) const {
@@ -201,10 +203,10 @@ mstd::size_t ActionManager::getRunningActionCount() const {
 
 void ActionManager::addEntry(Entry entry) {
     if (_updating) {
-        _pendingEntries.push_back(entry);
+        _pendingEntries.push_back(mstd::move(entry));
         return;
     }
-    _entries.push_back(entry);
+    _entries.push_back(mstd::move(entry));
 }
 
 void ActionManager::mergePendingEntries() {
@@ -214,7 +216,7 @@ void ActionManager::mergePendingEntries() {
 
     for (auto& pending : _pendingEntries) {
         if (!pending.removed && pending.target && pending.action) {
-            _entries.push_back(pending);
+            _entries.push_back(mstd::move(pending));
         } else {
             releaseEntry(pending);
         }
@@ -245,16 +247,10 @@ void ActionManager::compactEntries() {
 }
 
 void ActionManager::releaseEntry(Entry& entry) {
-    if (entry.action) {
-        Action* action = entry.action;
-        entry.action = nullptr;
+    RefPtr<Node> target = mstd::move(entry.target);
+    RefPtr<Action> action = mstd::move(entry.action);
+    if (action) {
         action->stop();
-        action->release();
-    }
-    if (entry.target) {
-        Node* target = entry.target;
-        entry.target = nullptr;
-        target->release();
     }
 }
 

@@ -28,9 +28,9 @@ EventDispatcher::addEventListenerWithNodePriority(EventListener* listener, Node*
         return 0;
     }
 
-    listener->retain();
     const ListenerHandle handle = _nextListenerHandle++;
-    addEventListenerInternal({handle, node, listener, /*priority=*/0, /*removed=*/false});
+    addEventListenerInternal(
+        {handle, node, RefPtr<EventListener>(listener), /*priority=*/0, /*removed=*/false});
     return handle;
 }
 
@@ -40,9 +40,9 @@ EventDispatcher::addEventListenerWithFixedPriority(EventListener* listener, int 
         return 0;
     }
 
-    listener->retain();
     const ListenerHandle handle = _nextListenerHandle++;
-    addEventListenerInternal({handle, nullptr, listener, fixedPriority, /*removed=*/false});
+    addEventListenerInternal(
+        {handle, nullptr, RefPtr<EventListener>(listener), fixedPriority, /*removed=*/false});
     return handle;
 }
 
@@ -63,11 +63,11 @@ void EventDispatcher::removeEventListenersIf(const ListenerCondition& condition)
         }
     };
 
-    auto eraseInVector = [this, &condition](ListenerVector& entries) {
+    auto eraseInVector = [&condition](ListenerVector& entries) {
         bool changed = false;
         for (auto it = entries.begin(); it != entries.end();) {
             if (condition(*it)) {
-                releaseListenerEntry(*it);
+                RefPtr<EventListener> removedListener = mstd::move(it->listener);
                 it = entries.erase(it);
                 changed = true;
             } else {
@@ -121,18 +121,6 @@ void EventDispatcher::removeAllEventListeners() {
             listener.removed = true;
         }
         return;
-    }
-
-    for (auto& [_, listeners] : _listenerMap) {
-        for (auto& bucket : listeners.buckets) {
-            for (auto& listener : bucket.entries) {
-                releaseListenerEntry(listener);
-            }
-        }
-    }
-
-    for (auto& listener : _toAddedListeners) {
-        releaseListenerEntry(listener);
     }
 
     _listenerMap.clear();
@@ -208,7 +196,7 @@ void EventDispatcher::dispatchTouchEvent(EventTouch& event) {
         }
 
         auto onTouchEvent = [&event, touch](ListenerEntry& entry) -> bool {
-            auto* listener = static_cast<EventListenerTouchOneByOne*>(entry.listener);
+            auto* listener = static_cast<EventListenerTouchOneByOne*>(entry.listener.get());
             event.setCurrentTarget(entry.target);
 
             const int touchId = touch->getID();
@@ -296,11 +284,11 @@ mstd::size_t EventDispatcher::getListenerCount() const {
 
 void EventDispatcher::addEventListenerInternal(ListenerEntry entry) {
     if (isDispatching()) {
-        _toAddedListeners.push_back(entry);
+        _toAddedListeners.push_back(mstd::move(entry));
         return;
     }
 
-    forceAddEventListener(entry);
+    forceAddEventListener(mstd::move(entry));
 }
 
 void EventDispatcher::forceAddEventListener(ListenerEntry entry) {
@@ -312,7 +300,7 @@ void EventDispatcher::forceAddEventListener(ListenerEntry entry) {
     ListenerBucket& bucket = entry.priority < 0    ? listeners.beforeNode()
                              : entry.priority == 0 ? listeners.sceneGraph()
                                                    : listeners.afterNode();
-    bucket.entries.push_back(entry);
+    bucket.entries.push_back(mstd::move(entry));
     bucket.dirty = true;
 }
 
@@ -325,9 +313,7 @@ void EventDispatcher::updateListeners() {
         for (auto& listener : _toAddedListeners) {
             const bool sceneGraphValid = (listener.priority != 0) || (listener.target != nullptr);
             if (!listener.removed && listener.listener && sceneGraphValid) {
-                forceAddEventListener(listener);
-            } else {
-                releaseListenerEntry(listener);
+                forceAddEventListener(mstd::move(listener));
             }
         }
 
@@ -436,7 +422,7 @@ bool EventDispatcher::cleanRemovedListenersInVector(ListenerVector& listeners) {
     bool changed = false;
     for (auto it = listeners.begin(); it != listeners.end();) {
         if (it->removed || !it->listener || (it->priority == 0 && !it->target)) {
-            releaseListenerEntry(*it);
+            RefPtr<EventListener> removedListener = mstd::move(it->listener);
             it = listeners.erase(it);
             changed = true;
         } else {
@@ -460,13 +446,6 @@ void EventDispatcher::cleanToRemovedListeners() {
         } else {
             ++it;
         }
-    }
-}
-
-void EventDispatcher::releaseListenerEntry(ListenerEntry& entry) {
-    if (entry.listener) {
-        entry.listener->release();
-        entry.listener = nullptr;
     }
 }
 

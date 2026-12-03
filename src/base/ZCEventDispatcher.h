@@ -2,6 +2,7 @@
 
 #include "base/ZCEvent.h"
 #include "base/ZCEventListener.h"
+#include "base/ZCRefPtr.h"
 
 #include "base/ZCStd.h"
 
@@ -13,6 +14,14 @@ class EventDispatcher {
 public:
     using ListenerHandle = mstd::uint64_t;
 
+    EventDispatcher() = default;
+    ~EventDispatcher() = default;
+
+    EventDispatcher(const EventDispatcher&) = delete;
+    EventDispatcher& operator=(const EventDispatcher&) = delete;
+    EventDispatcher(EventDispatcher&&) = delete;
+    EventDispatcher& operator=(EventDispatcher&&) = delete;
+
     ListenerHandle addEventListenerWithNodePriority(EventListener* listener, Node* node);
     ListenerHandle addEventListenerWithFixedPriority(EventListener* listener, int fixedPriority);
     void removeEventListener(ListenerHandle handle);
@@ -23,8 +32,8 @@ public:
     void setDirtyForNode(Node* node);
     void setSceneGraphRoot(Node* root) {
         _sceneGraphRoot = root;
-        for (auto& entry : _listenerMap) {
-            entry.second.sceneGraph().dirty = true;
+        for (auto& [_, listeners] : _listenerMap) {
+            listeners.sceneGraph().dirty = true;
         }
     }
 
@@ -32,18 +41,18 @@ public:
 
 private:
     struct ListenerEntry {
-        ListenerHandle handle{0};
-        Node* target{nullptr};
-        EventListener* listener{nullptr};
-        int priority{0};
-        bool removed{false};
+        ListenerHandle handle{};
+        Node* target{};
+        RefPtr<EventListener> listener;
+        int priority{};
+        bool removed{};
     };
 
     using ListenerVector = mstd::vector<ListenerEntry>;
 
     struct ListenerBucket {
         ListenerVector entries;
-        bool dirty{false};
+        bool dirty{};
 
         bool empty() const { return entries.empty(); }
     };
@@ -85,19 +94,18 @@ private:
     bool dispatchEventToListeners(EventListenerVector& listeners, const ListenerEvent& onEvent);
     bool cleanRemovedListenersInVector(ListenerVector& listeners);
     void cleanToRemovedListeners();
-    void releaseListenerEntry(ListenerEntry& entry);
 
     static int getListenerID(EventListener::Type type);
     static int getListenerID(Event::Type type);
     bool isDispatching() const { return _inDispatch > 0; }
 
     ListenerHandle _nextListenerHandle{1};
-    int _inDispatch{0};
+    int _inDispatch{};
     mstd::unordered_map<int, EventListenerVector> _listenerMap;
     mstd::unordered_map<Node*, mstd::size_t> _nodePriorityMap;
-    mstd::size_t _nodePriorityIndex{0};
+    mstd::size_t _nodePriorityIndex{};
     ListenerVector _toAddedListeners;
-    Node* _sceneGraphRoot{nullptr};
+    Node* _sceneGraphRoot{};
 };
 
 } // namespace zocos

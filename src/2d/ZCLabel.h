@@ -1,5 +1,6 @@
 #pragma once
 
+#include "base/ZCRefPtr.h"
 #include "base/ZCRenderCommand.h"
 #include "2d/ZCNode.h"
 
@@ -17,40 +18,41 @@ class FontAtlas;
 // quad. `atlasIndex` selects which FontAtlas page the glyph lives on, which
 // lets `updateQuads()` batch quads per page.
 struct LetterInfo {
-    char32_t utf32Char{0};
-    bool valid{false};
-    float positionX{0.f};
-    float positionY{0.f};
-    int atlasIndex{0};
-    int lineIndex{0};
+    char32_t utf32Char{};
+    bool valid{};
+    float positionX{};
+    float positionY{};
+    int atlasIndex{};
+    int lineIndex{};
 };
 
 class Label : public Node {
 public:
-    static Label* createWithTTF(Director& director, const mstd::string& text = "",
-                                const mstd::string& fontPath = "", float fontSize = 24.f);
+    [[nodiscard]] static Label* createWithTTF(Director& director, const mstd::string& text = "",
+                                              const mstd::string& fontPath = "",
+                                              float fontSize = 24.f);
 
     ~Label() override;
 
     bool init() override;
 
     void setString(const mstd::string& text);
-    const mstd::string& getString() const { return _text; }
+    const mstd::string& getString() const noexcept { return _text; }
 
     bool setFontAtlas(FontAtlas* fontAtlas);
-    FontAtlas* getFontAtlas() const { return _fontAtlas; }
+    FontAtlas* getFontAtlas() const noexcept { return _fontAtlas.get(); }
 
     bool setTTF(const mstd::string& fontPath);
-    const mstd::string& getFontPath() const { return _fontPath; }
+    const mstd::string& getFontPath() const noexcept { return _fontPath; }
 
     void setFontSize(float fontSize);
-    float getFontSize() const { return _fontSize; }
+    float getFontSize() const noexcept { return _fontSize; }
 
     // Maximum width (in label-local pixels) before a soft line break is
     // inserted. 0 (the default) disables wrapping and the label only breaks
     // on explicit '\n' characters. Mirrors cocos2d-x Label::setMaxLineWidth.
     void setMaxLineWidth(float maxLineWidth);
-    float getMaxLineWidth() const { return _maxLineWidth; }
+    float getMaxLineWidth() const noexcept { return _maxLineWidth; }
 
     void draw(Renderer& renderer, const Mat4& world) override;
 
@@ -73,18 +75,18 @@ private:
     mstd::u32string _utf32Text;
     mstd::string _fontPath;
     float _fontSize{24.f};
-    float _maxLineWidth{0.f};
-    FontAtlas* _fontAtlas{nullptr};
+    float _maxLineWidth{};
+    RefPtr<FontAtlas> _fontAtlas;
 
     mstd::vector<LetterInfo> _lettersInfo;
     mstd::vector<float> _horizontalKernings;
     mstd::vector<mstd::vector<QuadVertex>> _quadsPerPage;
 
-    float _contentWidth{0.f};
-    float _contentHeight{0.f};
-    mstd::uint32_t _atlasVersion{0};
+    float _contentWidth{};
+    float _contentHeight{};
+    mstd::uint32_t _atlasVersion{};
     float _bakedOpacity{-1.f};
-    bool _ready{false};
+    bool _ready{};
     bool _contentDirty{true};
 };
 

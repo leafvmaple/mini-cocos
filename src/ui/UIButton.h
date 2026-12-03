@@ -1,5 +1,6 @@
 #pragma once
 
+#include "base/ZCRefPtr.h"
 #include "base/ZCRenderCommand.h"
 #include "ui/UIWidget.h"
 
@@ -16,7 +17,7 @@ namespace ui {
 
 class Button : public Widget {
 public:
-    static Button* create(Director& director, const mstd::string& title = "");
+    [[nodiscard]] static Button* create(Director& director, const mstd::string& title = "");
 
     ~Button() override;
 
@@ -46,9 +47,9 @@ private:
     Director& _director;
     TextureHandle _normalTexture{};
     TextureHandle _pressedTexture{};
-    bool _ready{false};
+    bool _ready{};
     mstd::string _title;
-    Label* _titleLabel{nullptr};
+    RefPtr<Label> _titleLabel;
 };
 
 } // namespace ui

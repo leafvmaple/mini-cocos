@@ -26,21 +26,19 @@ FontAtlas* FontAtlasCache::getFontAtlasTTF(const mstd::string& fontPath, float f
     const mstd::string key = makeKey(resolvedPath, clampedSize);
     auto it = _atlases.find(key);
     if (it != _atlases.end()) {
-        return it->second;
+        return it->second.get();
     }
     auto* atlas = FontAtlas::create(_director, resolvedPath, clampedSize);
     if (!atlas) {
         return nullptr;
     }
-    atlas->retain();
-    _atlases.emplace(key, atlas);
+    _atlases.emplace(key, RefPtr<FontAtlas>(atlas));
     return atlas;
 }
 
 void FontAtlasCache::removeUnusedFontAtlases() {
     for (auto it = _atlases.begin(); it != _atlases.end();) {
         if (it->second && it->second->getReferenceCount() <= 1) {
-            it->second->release();
             it = _atlases.erase(it);
         } else {
             ++it;
@@ -48,11 +46,6 @@ void FontAtlasCache::removeUnusedFontAtlases() {
     }
 }
 
-void FontAtlasCache::removeAllFontAtlas() {
-    for (auto& kv : _atlases) {
-        kv.second->release();
-    }
-    _atlases.clear();
-}
+void FontAtlasCache::removeAllFontAtlas() { _atlases.clear(); }
 
 } // namespace zocos

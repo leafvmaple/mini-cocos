@@ -8,7 +8,7 @@ class Renderer;
 
 class Scene : public Node {
 public:
-    static Scene* create();
+    [[nodiscard]] static Scene* create();
 
     void render(Renderer& renderer);
 

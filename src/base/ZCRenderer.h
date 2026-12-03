@@ -36,11 +36,11 @@ private:
 
     Mat4 _projection{Mat4::identity()};
     mstd::vector<RenderCommand> _commands;
-    mstd::size_t _commandCount{0};
+    mstd::size_t _commandCount{};
     mstd::vector<RenderCommand> _mergedCommands;
-    mstd::size_t _mergedCount{0};
+    mstd::size_t _mergedCount{};
     mstd::vector<ScissorRect> _scissorStack;
-    mstd::uint32_t _submissionCounter{0};
+    mstd::uint32_t _submissionCounter{};
     float _globalOpacity{1.f};
 };
 

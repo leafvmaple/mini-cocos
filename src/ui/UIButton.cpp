@@ -57,10 +57,7 @@ Button* Button::create(Director& director, const mstd::string& title) {
 }
 
 Button::~Button() {
-    if (_titleLabel) {
-        _titleLabel->release();
-        _titleLabel = nullptr;
-    }
+    _titleLabel.reset();
     releaseTextures();
 }
 
@@ -74,11 +71,10 @@ bool Button::init() {
         return false;
     }
 
-    _titleLabel = Label::createWithTTF(_director);
+    _titleLabel.reset(Label::createWithTTF(_director));
     if (_titleLabel) {
-        _titleLabel->retain();
         _titleLabel->setAnchorPoint({0.5f, 0.5f});
-        addChild(_titleLabel);
+        addChild(_titleLabel.get());
     }
 
     updateTitleLayout();

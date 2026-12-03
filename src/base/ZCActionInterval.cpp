@@ -207,11 +207,7 @@ DelayTime* DelayTime::create(float duration) {
 void DelayTime::update(float t) { (void)t; }
 
 Animate::Animate(Animation* animation)
-    : ActionInterval(animation ? animation->getDuration() : 0.f), _animation(animation) {
-    if (_animation) {
-        _animation->retain();
-    }
-}
+    : ActionInterval(animation ? animation->getDuration() : 0.f), _animation(animation) {}
 
 Animate* Animate::create(Animation* animation) {
     if (!animation) {
@@ -227,12 +223,7 @@ Animate* Animate::create(Animation* animation) {
     return nullptr;
 }
 
-Animate::~Animate() {
-    if (_animation) {
-        _animation->release();
-        _animation = nullptr;
-    }
-}
+Animate::~Animate() = default;
 
 void Animate::startWithTarget(Node* target) {
     ActionInterval::startWithTarget(target);

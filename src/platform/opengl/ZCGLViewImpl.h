@@ -41,13 +41,13 @@ public:
 private:
     void toEnginePoint(double x, double y, float& outX, float& outY) const;
 
-    GLFWwindow* _window{nullptr};
-    ViewDelegate* _delegate{nullptr};
-    int _framebufferWidth{0};
-    int _framebufferHeight{0};
-    float _mouseX{0.f};
-    float _mouseY{0.f};
-    bool _hasMousePosition{false};
+    GLFWwindow* _window{};
+    ViewDelegate* _delegate{};
+    int _framebufferWidth{};
+    int _framebufferHeight{};
+    float _mouseX{};
+    float _mouseY{};
+    bool _hasMousePosition{};
 };
 
 } // namespace zocos

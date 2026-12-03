@@ -7,26 +7,16 @@ namespace zocos {
 
 namespace {
 
-mstd::vector<Action*> retainActions(const mstd::vector<Action*>& actions) {
-    mstd::vector<Action*> retained;
+mstd::vector<RefPtr<Action>> retainActions(const mstd::vector<Action*>& actions) {
+    mstd::vector<RefPtr<Action>> retained;
     retained.reserve(actions.size());
     for (auto* action : actions) {
         if (!action) {
             continue;
         }
-        action->retain();
-        retained.push_back(action);
+        retained.emplace_back(action);
     }
     return retained;
-}
-
-void releaseActions(mstd::vector<Action*>& actions) {
-    for (auto* action : actions) {
-        if (action) {
-            action->release();
-        }
-    }
-    actions.clear();
 }
 
 } // namespace
@@ -109,8 +99,6 @@ Sequence* Sequence::create(const mstd::vector<Action*>& actions) {
     return nullptr;
 }
 
-Sequence::~Sequence() { releaseActions(_actions); }
-
 void Sequence::startWithTarget(Node* target) {
     Action::startWithTarget(target);
     _currentIndex = 0;
@@ -132,14 +120,14 @@ void Sequence::step(float dt) {
         return;
     }
 
-    auto* current = _actions[_currentIndex];
+    auto* current = _actions[_currentIndex].get();
     if (current) {
         current->step(dt);
     }
 
     mstd::size_t guard = _actions.size() + 1;
     while (_currentIndex < _actions.size()) {
-        auto* active = _actions[_currentIndex];
+        auto* active = _actions[_currentIndex].get();
         if (active && !active->isDone()) {
             break;
         }
@@ -153,7 +141,7 @@ void Sequence::step(float dt) {
             break;
         }
 
-        auto* next = _actions[_currentIndex];
+        auto* next = _actions[_currentIndex].get();
         if (next) {
             next->startWithTarget(_target);
             next->step(0.f);
@@ -179,11 +167,9 @@ Spawn* Spawn::create(const mstd::vector<Action*>& actions) {
     return nullptr;
 }
 
-Spawn::~Spawn() { releaseActions(_actions); }
-
 void Spawn::startWithTarget(Node* target) {
     Action::startWithTarget(target);
-    for (auto* action : _actions) {
+    for (const auto& action : _actions) {
         if (action) {
             action->startWithTarget(target);
         }
@@ -191,7 +177,7 @@ void Spawn::startWithTarget(Node* target) {
 }
 
 void Spawn::stop() {
-    for (auto* action : _actions) {
+    for (const auto& action : _actions) {
         if (action) {
             action->stop();
         }
@@ -200,7 +186,7 @@ void Spawn::stop() {
 }
 
 void Spawn::step(float dt) {
-    for (auto* action : _actions) {
+    for (const auto& action : _actions) {
         if (action && !action->isDone()) {
             action->step(dt);
         }
@@ -211,7 +197,7 @@ bool Spawn::isDone() const {
     if (_actions.empty()) {
         return true;
     }
-    for (auto* action : _actions) {
+    for (const auto& action : _actions) {
         if (action && !action->isDone()) {
             return false;
         }
@@ -219,11 +205,7 @@ bool Spawn::isDone() const {
     return true;
 }
 
-Repeat::Repeat(Action* action, int times) : _innerAction(action), _times(mstd::max(0, times)) {
-    if (_innerAction) {
-        _innerAction->retain();
-    }
-}
+Repeat::Repeat(Action* action, int times) : _innerAction(action), _times(mstd::max(0, times)) {}
 
 Repeat* Repeat::create(Action* action, int times) {
     auto* repeat = new (mstd::nothrow) Repeat(action, times);
@@ -233,13 +215,6 @@ Repeat* Repeat::create(Action* action, int times) {
     }
     delete repeat;
     return nullptr;
-}
-
-Repeat::~Repeat() {
-    if (_innerAction) {
-        _innerAction->release();
-        _innerAction = nullptr;
-    }
 }
 
 void Repeat::startWithTarget(Node* target) {
@@ -280,11 +255,7 @@ void Repeat::step(float dt) {
 
 bool Repeat::isDone() const { return !_innerAction || _times <= 0 || _total >= _times; }
 
-RepeatForever::RepeatForever(Action* action) : _innerAction(action) {
-    if (_innerAction) {
-        _innerAction->retain();
-    }
-}
+RepeatForever::RepeatForever(Action* action) : _innerAction(action) {}
 
 RepeatForever* RepeatForever::create(Action* action) {
     auto* repeat = new (mstd::nothrow) RepeatForever(action);
@@ -294,13 +265,6 @@ RepeatForever* RepeatForever::create(Action* action) {
     }
     delete repeat;
     return nullptr;
-}
-
-RepeatForever::~RepeatForever() {
-    if (_innerAction) {
-        _innerAction->release();
-        _innerAction = nullptr;
-    }
 }
 
 void RepeatForever::startWithTarget(Node* target) {

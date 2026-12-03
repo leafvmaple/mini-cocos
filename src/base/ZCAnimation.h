@@ -9,7 +9,7 @@ namespace zocos {
 
 class Animation : public Ref {
 public:
-    static Animation* create(const mstd::vector<Rect>& frames, float delayPerFrame = 0.1f);
+    [[nodiscard]] static Animation* create(const mstd::vector<Rect>& frames, float delayPerFrame = 0.1f);
 
     const mstd::vector<Rect>& getFrames() const { return _frames; }
     float getDelayPerFrame() const { return _delayPerFrame; }

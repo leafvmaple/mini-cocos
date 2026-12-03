@@ -23,13 +23,13 @@ protected:
     explicit ActionInterval(float duration);
 
 private:
-    float _elapsed{0.f};
+    float _elapsed{};
     bool _firstTick{true};
 };
 
 class MoveTo : public ActionInterval {
 public:
-    static MoveTo* create(float duration, const Vec2& endPosition);
+    [[nodiscard]] static MoveTo* create(float duration, const Vec2& endPosition);
 
     void startWithTarget(Node* target) override;
 
@@ -45,7 +45,7 @@ private:
 
 class MoveBy : public ActionInterval {
 public:
-    static MoveBy* create(float duration, const Vec2& deltaPosition);
+    [[nodiscard]] static MoveBy* create(float duration, const Vec2& deltaPosition);
 
     void startWithTarget(Node* target) override;
 
@@ -60,7 +60,7 @@ private:
 
 class RotateTo : public ActionInterval {
 public:
-    static RotateTo* create(float duration, float endRotation);
+    [[nodiscard]] static RotateTo* create(float duration, float endRotation);
 
     void startWithTarget(Node* target) override;
 
@@ -69,14 +69,14 @@ protected:
     void update(float t) override;
 
 private:
-    float _startRotation{0.f};
-    float _deltaRotation{0.f};
-    float _endRotation{0.f};
+    float _startRotation{};
+    float _deltaRotation{};
+    float _endRotation{};
 };
 
 class RotateBy : public ActionInterval {
 public:
-    static RotateBy* create(float duration, float deltaRotation);
+    [[nodiscard]] static RotateBy* create(float duration, float deltaRotation);
 
     void startWithTarget(Node* target) override;
 
@@ -85,13 +85,13 @@ protected:
     void update(float t) override;
 
 private:
-    float _startRotation{0.f};
-    float _deltaRotation{0.f};
+    float _startRotation{};
+    float _deltaRotation{};
 };
 
 class ScaleTo : public ActionInterval {
 public:
-    static ScaleTo* create(float duration, const Vec2& endScale);
+    [[nodiscard]] static ScaleTo* create(float duration, const Vec2& endScale);
 
     void startWithTarget(Node* target) override;
 
@@ -107,7 +107,7 @@ private:
 
 class ScaleBy : public ActionInterval {
 public:
-    static ScaleBy* create(float duration, const Vec2& deltaScale);
+    [[nodiscard]] static ScaleBy* create(float duration, const Vec2& deltaScale);
 
     void startWithTarget(Node* target) override;
 
@@ -122,7 +122,7 @@ private:
 
 class FadeTo : public ActionInterval {
 public:
-    static FadeTo* create(float duration, float endOpacity);
+    [[nodiscard]] static FadeTo* create(float duration, float endOpacity);
 
     void startWithTarget(Node* target) override;
 
@@ -132,13 +132,13 @@ protected:
 
 private:
     float _startOpacity{1.f};
-    float _deltaOpacity{0.f};
+    float _deltaOpacity{};
     float _endOpacity{1.f};
 };
 
 class DelayTime : public ActionInterval {
 public:
-    static DelayTime* create(float duration);
+    [[nodiscard]] static DelayTime* create(float duration);
 
 protected:
     explicit DelayTime(float duration);
@@ -147,7 +147,7 @@ protected:
 
 class Animate : public ActionInterval {
 public:
-    static Animate* create(Animation* animation);
+    [[nodiscard]] static Animate* create(Animation* animation);
 
     ~Animate() override;
     void startWithTarget(Node* target) override;
@@ -157,7 +157,7 @@ protected:
     void update(float t) override;
 
 private:
-    Animation* _animation{nullptr};
+    RefPtr<Animation> _animation;
     mstd::size_t _lastFrameIndex{static_cast<mstd::size_t>(-1)};
 };
 

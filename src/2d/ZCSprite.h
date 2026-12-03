@@ -10,8 +10,8 @@ class Renderer;
 
 class Sprite : public Node {
 public:
-    static Sprite* create(Director& director);
-    static Sprite* createWithFile(Director& director, const char* path);
+    [[nodiscard]] static Sprite* create(Director& director);
+    [[nodiscard]] static Sprite* createWithFile(Director& director, const char* path);
 
     ~Sprite() override;
 
@@ -35,8 +35,8 @@ private:
     TextureHandle _texture{};
     Size _texturePixelSize{};
     Rect _textureRect{};
-    bool _hasTextureRect{false};
-    bool _ready{false};
+    bool _hasTextureRect{};
+    bool _ready{};
 };
 
 } // namespace zocos

@@ -7,18 +7,7 @@
 namespace zocos {
 
 ActionEase::ActionEase(ActionInterval* inner)
-    : ActionInterval(inner ? inner->getDuration() : 0.f), _inner(inner) {
-    if (_inner) {
-        _inner->retain();
-    }
-}
-
-ActionEase::~ActionEase() {
-    if (_inner) {
-        _inner->release();
-        _inner = nullptr;
-    }
-}
+    : ActionInterval(inner ? inner->getDuration() : 0.f), _inner(inner) {}
 
 void ActionEase::startWithTarget(Node* target) {
     ActionInterval::startWithTarget(target);

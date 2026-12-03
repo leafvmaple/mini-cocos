@@ -208,7 +208,7 @@ ZC_TEST(software_transform_batch_and_degenerate_triangles) {
 
 ZC_TEST(software_vertex_color_interpolation_and_presenter) {
     struct Presenter : PixelBufferPresenter {
-        int count{0};
+        int count{};
         void present(const PixelBuffer& b) override {
             if (b.width == 4 && b.pixels)
                 ++count;

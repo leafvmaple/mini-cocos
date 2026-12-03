@@ -15,7 +15,7 @@ protected:
     void draw(Renderer&, const Mat4&) override { _drawOrder.push_back(_id); }
 
 private:
-    int _id{0};
+    int _id{};
     mstd::vector<int>& _drawOrder;
 };
 } // namespace
@@ -138,10 +138,10 @@ ZC_TEST(node_finds_and_removes_children_by_tag) {
 ZC_TEST(node_remove_child_handles_invalid_args_and_reentrant_on_exit) {
     class ReentrantExitNode final : public Node {
     public:
-        Node* siblingToRemove{nullptr};
-        Node* siblingToAdd{nullptr};
-        Node* parentSeenInOnExit{nullptr};
-        int onExitCalls{0};
+        Node* siblingToRemove{};
+        Node* siblingToAdd{};
+        Node* parentSeenInOnExit{};
+        int onExitCalls{};
 
         void onExit() override {
             ++onExitCalls;
@@ -192,9 +192,9 @@ ZC_TEST(node_remove_child_handles_invalid_args_and_reentrant_on_exit) {
 ZC_TEST(node_remove_all_children_handles_reentrant_on_exit_and_reparenting) {
     class ReentrantExitNode final : public Node {
     public:
-        Node* childToAddOnParent{nullptr};
-        Node* siblingToReparent{nullptr};
-        Node* newParentForSibling{nullptr};
+        Node* childToAddOnParent{};
+        Node* siblingToReparent{};
+        Node* newParentForSibling{};
 
         void onExit() override {
             if (Node* parent = getParent()) {
@@ -244,11 +244,11 @@ ZC_TEST(node_remove_all_children_handles_reentrant_on_exit_and_reparenting) {
 ZC_TEST(node_update_tree_and_on_enter_tolerate_reentrant_child_mutation) {
     class MutatingChild final : public Node {
     public:
-        Node* siblingToRemove{nullptr};
-        Node* childToAddOnEnter{nullptr};
-        Node* childToAddOnUpdate{nullptr};
-        int enterCalls{0};
-        int updateCalls{0};
+        Node* siblingToRemove{};
+        Node* childToAddOnEnter{};
+        Node* childToAddOnUpdate{};
+        int enterCalls{};
+        int updateCalls{};
 
         void onEnter() override {
             ++enterCalls;
@@ -275,8 +275,8 @@ ZC_TEST(node_update_tree_and_on_enter_tolerate_reentrant_child_mutation) {
 
     class CountingChild final : public Node {
     public:
-        int enterCalls{0};
-        int updateCalls{0};
+        int enterCalls{};
+        int updateCalls{};
         void onEnter() override {
             ++enterCalls;
             Node::onEnter();

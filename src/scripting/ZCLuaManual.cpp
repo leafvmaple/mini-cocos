@@ -89,9 +89,9 @@ public:
 
 private:
     struct Control {
-        lua_State* state{nullptr};
+        lua_State* state{};
         int ref{LUA_NOREF};
-        mstd::size_t owners{0};
+        mstd::size_t owners{};
     };
 
     void release() {
@@ -105,7 +105,7 @@ private:
         _control = nullptr;
     }
 
-    Control* _control{nullptr};
+    Control* _control{};
 };
 
 bool hasMetatable(lua_State* tolua_S, int index, const char* metatableName) {
@@ -265,8 +265,8 @@ void clearAllLuaScheduleRefs(lua_State* tolua_S, Node* node) {
         return;
     }
 
-    for (const auto& kv : nodeIt->second) {
-        luaL_unref(tolua_S, LUA_REGISTRYINDEX, kv.second);
+    for (const auto& [_, ref] : nodeIt->second) {
+        luaL_unref(tolua_S, LUA_REGISTRYINDEX, ref);
     }
 
     refs.erase(nodeIt);

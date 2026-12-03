@@ -3,6 +3,7 @@
 #include "base/ZCActionManager.h"
 #include "base/ZCEventDispatcher.h"
 #include "base/ZCView.h"
+#include "base/ZCRefPtr.h"
 #include "base/ZCRenderDevice.h"
 #include "base/ZCRenderer.h"
 #include "2d/ZCScene.h"
@@ -74,8 +75,8 @@ private:
 
     struct SceneOperation {
         SceneOperationType type{SceneOperationType::Replace};
-        Scene* scene{nullptr};
-        float fadeDuration{0.f};
+        RefPtr<Scene> scene;
+        float fadeDuration{};
     };
 
     void onFramebufferResize(int w, int h);
@@ -102,15 +103,15 @@ private:
     void onViewMouseScrollEvent(float offsetX, float offsetY, float x, float y) override;
 
     mstd::unique_ptr<View> _view;
-    Scene* _runningScene{nullptr};
-    mstd::vector<Scene*> _sceneStack;
+    Scene* _runningScene{};
+    mstd::vector<RefPtr<Scene>> _sceneStack;
     mstd::vector<SceneOperation> _pendingSceneOperations;
-    Scene* _nextScene{nullptr};
-    float _transitionDuration{0.f};
-    float _transitionElapsed{0.f};
-    bool _transitionSceneSwitched{false};
-    bool _insideMainLoop{false};
-    bool _applyingSceneOperations{false};
+    RefPtr<Scene> _nextScene;
+    float _transitionDuration{};
+    float _transitionElapsed{};
+    bool _transitionSceneSwitched{};
+    bool _insideMainLoop{};
+    bool _applyingSceneOperations{};
     Scheduler _scheduler;
     ActionManager _actionManager;
     EventDispatcher _eventDispatcher;
@@ -120,14 +121,14 @@ private:
     mstd::unique_ptr<FontCache> _fontCache;
     mstd::unique_ptr<FontAtlasCache> _fontAtlasCache;
     Mat4 _projection{Mat4::identity()};
-    int _fbWidth{0};
-    int _fbHeight{0};
-    float _mouseX{0.f};
-    float _mouseY{0.f};
-    bool _hasMousePosition{false};
+    int _fbWidth{};
+    int _fbHeight{};
+    float _mouseX{};
+    float _mouseY{};
+    bool _hasMousePosition{};
     Touch _mouseTouch;
-    bool _mouseTouchActive{false};
-    double _lastTime{0.0};
+    bool _mouseTouchActive{};
+    double _lastTime{};
 };
 
 } // namespace zocos

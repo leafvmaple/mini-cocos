@@ -15,7 +15,7 @@ public:
     using ScheduleCallback = mstd::function<void(float)>;
     static constexpr int RepeatForever = -1;
 
-    static Node* create();
+    [[nodiscard]] static Node* create();
 
     ~Node() override;
 
@@ -29,7 +29,7 @@ public:
         _position = {x, y};
         _transformDirty = true;
     }
-    const Vec2& getPosition() const { return _position; }
+    const Vec2& getPosition() const noexcept { return _position; }
 
     void setScale(float s) {
         _scale = {s, s};
@@ -39,29 +39,29 @@ public:
         _scale = s;
         _transformDirty = true;
     }
-    const Vec2& getScale() const { return _scale; }
+    const Vec2& getScale() const noexcept { return _scale; }
 
     void setRotation(float degrees) {
         _rotation = degrees;
         _transformDirty = true;
     }
-    float getRotation() const { return _rotation; }
+    float getRotation() const noexcept { return _rotation; }
 
     void setAnchorPoint(const Vec2& a) {
         _anchorPoint = a;
         _transformDirty = true;
     }
-    const Vec2& getAnchorPoint() const { return _anchorPoint; }
+    const Vec2& getAnchorPoint() const noexcept { return _anchorPoint; }
 
     void setContentSize(const Size& s) {
         _contentSize = s;
         _transformDirty = true;
     }
-    const Size& getContentSize() const { return _contentSize; }
+    const Size& getContentSize() const noexcept { return _contentSize; }
 
-    void setVisible(bool v) { _visible = v; }
-    bool isVisible() const { return _visible; }
-    bool isVisibleInHierarchy() const {
+    void setVisible(bool v) noexcept { _visible = v; }
+    bool isVisible() const noexcept { return _visible; }
+    bool isVisibleInHierarchy() const noexcept {
         for (const Node* node = this; node; node = node->_parent) {
             if (!node->_visible) {
                 return false;
@@ -71,27 +71,27 @@ public:
     }
 
     void setOpacity(float opacity) { _opacity = mstd::clamp(opacity, 0.f, 1.f); }
-    float getOpacity() const { return _opacity; }
+    float getOpacity() const noexcept { return _opacity; }
 
-    void setTag(int t) { _tag = t; }
-    int getTag() const { return _tag; }
+    void setTag(int t) noexcept { _tag = t; }
+    int getTag() const noexcept { return _tag; }
 
     void setLocalZOrder(int localZOrder);
-    int getLocalZOrder() const { return _localZOrder; }
+    int getLocalZOrder() const noexcept { return _localZOrder; }
 
     virtual void setGlobalZOrder(int globalZOrder);
-    int getGlobalZOrder() const { return _globalZOrder; }
+    int getGlobalZOrder() const noexcept { return _globalZOrder; }
 
     virtual void setRenderLayer(RenderLayer layer);
-    RenderLayer getRenderLayer() const { return _renderLayer; }
+    RenderLayer getRenderLayer() const noexcept { return _renderLayer; }
 
-    RenderSortKey getRenderSortKey(mstd::uint32_t material = 0) const {
+    [[nodiscard]] RenderSortKey getRenderSortKey(mstd::uint32_t material = 0) const noexcept {
         return makeRenderSortKey(_renderLayer, encodeGlobalZOrder(_globalZOrder), material);
     }
 
-    bool isRunning() const { return _running; }
-    bool isTransitionFinished() const { return _transitionFinished; }
-    bool isPaused() const { return _paused; }
+    bool isRunning() const noexcept { return _running; }
+    bool isTransitionFinished() const noexcept { return _transitionFinished; }
+    bool isPaused() const noexcept { return _paused; }
 
     void pause();
     void resume();
@@ -131,11 +131,11 @@ public:
     void removeAllChildrenWithCleanup(bool cleanup);
     void removeFromParent();
     void removeFromParentAndCleanup(bool cleanup);
-    const mstd::vector<Node*>& getChildren() const { return _children; }
+    const mstd::vector<Node*>& getChildren() const noexcept { return _children; }
     void sortAllChildren();
 
-    Node* getParent() const { return _parent; }
-    const Mat4& getNodeToParentTransform() const {
+    Node* getParent() const noexcept { return _parent; }
+    [[nodiscard]] const Mat4& getNodeToParentTransform() const {
         if (_transformDirty) {
             _localMatrix =
                 zcNodeLocalMatrix(_position, _scale, _rotation, _anchorPoint, _contentSize);
@@ -143,9 +143,9 @@ public:
         }
         return _localMatrix;
     }
-    Mat4 getNodeToWorldTransform() const;
-    Vec2 convertToWorldSpace(const Vec2& nodePoint) const;
-    bool convertToNodeSpace(const Vec2& worldPoint, Vec2& nodePoint) const;
+    [[nodiscard]] Mat4 getNodeToWorldTransform() const;
+    [[nodiscard]] Vec2 convertToWorldSpace(const Vec2& nodePoint) const;
+    [[nodiscard]] bool convertToNodeSpace(const Vec2& worldPoint, Vec2& nodePoint) const;
 
     virtual void update(float /*dt*/) {}
 
@@ -158,26 +158,26 @@ protected:
 
     virtual void draw(Renderer& /*renderer*/, const Mat4& /*world*/) {}
 
-    Node* _parent{nullptr};
+    Node* _parent{};
     mstd::vector<Node*> _children;
 
-    bool _running{false};
-    bool _transitionFinished{false};
-    bool _paused{false};
+    bool _running{};
+    bool _transitionFinished{};
+    bool _paused{};
 
     Vec2 _position{};
     Vec2 _scale{1.f, 1.f};
-    float _rotation{0.f};
+    float _rotation{};
     Vec2 _anchorPoint{0.5f, 0.5f};
     Size _contentSize{};
     bool _visible{true};
     float _opacity{1.f};
     int _tag{-1};
-    int _localZOrder{0};
-    int _globalZOrder{0};
+    int _localZOrder{};
+    int _globalZOrder{};
     RenderLayer _renderLayer{kDefaultRenderLayer};
-    mstd::size_t _orderOfArrival{0};
-    bool _reorderChildDirty{false};
+    mstd::size_t _orderOfArrival{};
+    bool _reorderChildDirty{};
 
     // Lazily rebuilt node-to-parent transform. The setters above mark it dirty;
     // getNodeToParentTransform() recomputes only when something actually moved.

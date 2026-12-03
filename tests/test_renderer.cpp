@@ -9,8 +9,8 @@ using namespace zocos;
 namespace {
 // Records what the Renderer hands the device after sorting and batching.
 struct FakeDevice : public RenderDevice {
-    int beginFrames{0};
-    int endFrames{0};
+    int beginFrames{};
+    int endFrames{};
     mstd::vector<mstd::uint32_t> drawTextureValues;
     mstd::vector<mstd::size_t> drawVertexCounts;
     mstd::vector<float> drawOpacities;

@@ -89,11 +89,10 @@ void Director::shutdown() {
         _runningScene = nullptr;
     }
     _eventDispatcher.setSceneGraphRoot(nullptr);
-    for (auto* scene : _sceneStack) {
+    for (const auto& scene : _sceneStack) {
         if (scene != runningScene) {
             scene->cleanup();
         }
-        scene->release();
     }
     _sceneStack.clear();
 
@@ -198,10 +197,7 @@ void Director::popScene() { queueSceneOperation(SceneOperationType::Pop); }
 void Director::popToRootScene() { queueSceneOperation(SceneOperationType::PopToRoot); }
 
 void Director::queueSceneOperation(SceneOperationType type, Scene* scene, float fadeDuration) {
-    if (scene) {
-        scene->retain();
-    }
-    _pendingSceneOperations.push_back({type, scene, fadeDuration});
+    _pendingSceneOperations.push_back({type, RefPtr<Scene>(scene), fadeDuration});
 
     if (!_insideMainLoop && !_applyingSceneOperations) {
         applyPendingSceneOperations();
@@ -223,14 +219,14 @@ void Director::applyPendingSceneOperations() {
             case SceneOperationType::Replace:
                 cancelSceneTransition();
                 if (_runningScene && operation.fadeDuration > 0.f) {
-                    beginSceneTransition(operation.scene, operation.fadeDuration);
+                    beginSceneTransition(operation.scene.get(), operation.fadeDuration);
                 } else {
-                    replaceSceneNow(operation.scene);
+                    replaceSceneNow(operation.scene.get());
                 }
                 break;
             case SceneOperationType::Push:
                 cancelSceneTransition();
-                pushSceneNow(operation.scene);
+                pushSceneNow(operation.scene.get());
                 break;
             case SceneOperationType::Pop:
                 cancelSceneTransition();
@@ -242,30 +238,20 @@ void Director::applyPendingSceneOperations() {
                 break;
             }
 
-            if (operation.scene) {
-                operation.scene->release();
-            }
+            operation.scene.reset();
         }
     }
     _applyingSceneOperations = false;
 }
 
-void Director::clearPendingSceneOperations() {
-    for (auto& operation : _pendingSceneOperations) {
-        if (operation.scene) {
-            operation.scene->release();
-        }
-    }
-    _pendingSceneOperations.clear();
-}
+void Director::clearPendingSceneOperations() { _pendingSceneOperations.clear(); }
 
 void Director::pushSceneNow(Scene* scene) {
     if (!scene || scene == _runningScene) {
         return;
     }
 
-    scene->retain();
-    _sceneStack.push_back(scene);
+    _sceneStack.emplace_back(scene);
     setRunningScene(scene, false);
 }
 
@@ -274,11 +260,9 @@ void Director::popSceneNow() {
         return;
     }
 
-    Scene* outgoing = _sceneStack.back();
-    Scene* incoming = _sceneStack.size() > 1 ? _sceneStack[_sceneStack.size() - 2] : nullptr;
+    Scene* incoming = _sceneStack.size() > 1 ? _sceneStack[_sceneStack.size() - 2].get() : nullptr;
     setRunningScene(incoming, true);
     _sceneStack.pop_back();
-    outgoing->release();
 }
 
 void Director::popToRootSceneNow() {
@@ -286,16 +270,15 @@ void Director::popToRootSceneNow() {
         return;
     }
 
-    Scene* root = _sceneStack.front();
+    Scene* root = _sceneStack.front().get();
     Scene* outgoing = _runningScene;
     setRunningScene(root, true);
 
     for (mstd::size_t i = 1; i < _sceneStack.size(); ++i) {
-        Scene* scene = _sceneStack[i];
+        Scene* scene = _sceneStack[i].get();
         if (scene != outgoing) {
             scene->cleanup();
         }
-        scene->release();
     }
     _sceneStack.resize(1);
 }
@@ -304,10 +287,7 @@ void Director::cancelSceneTransition() {
     if (_transitionSceneSwitched && _runningScene && _runningScene->isRunning()) {
         _runningScene->onEnterTransitionDidFinish();
     }
-    if (_nextScene) {
-        _nextScene->release();
-        _nextScene = nullptr;
-    }
+    _nextScene.reset();
     _transitionDuration = 0.f;
     _transitionElapsed = 0.f;
     _transitionSceneSwitched = false;
@@ -319,8 +299,7 @@ void Director::beginSceneTransition(Scene* scene, float fadeDuration) {
         return;
     }
 
-    _nextScene = scene;
-    _nextScene->retain();
+    _nextScene.reset(scene);
     _transitionDuration = fadeDuration;
     _transitionElapsed = 0.f;
     _transitionSceneSwitched = false;
@@ -331,14 +310,12 @@ void Director::replaceSceneNow(Scene* scene, bool finishIncoming) {
         return;
     }
 
-    scene->retain();
-    Scene* outgoing = _sceneStack.empty() ? nullptr : _sceneStack.back();
-    setRunningScene(scene, true, finishIncoming);
+    RefPtr<Scene> incoming(scene);
+    setRunningScene(incoming.get(), true, finishIncoming);
     if (_sceneStack.empty()) {
-        _sceneStack.push_back(scene);
+        _sceneStack.push_back(mstd::move(incoming));
     } else {
-        _sceneStack.back() = scene;
-        outgoing->release();
+        _sceneStack.back() = mstd::move(incoming);
     }
 }
 
@@ -350,7 +327,7 @@ void Director::updateSceneTransition(float dt) {
     _transitionElapsed += mstd::max(dt, 0.f);
     const float halfway = _transitionDuration * 0.5f;
     if (!_transitionSceneSwitched && _transitionElapsed >= halfway) {
-        replaceSceneNow(_nextScene, false);
+        replaceSceneNow(_nextScene.get(), false);
         _transitionSceneSwitched = true;
     }
 
@@ -358,8 +335,7 @@ void Director::updateSceneTransition(float dt) {
         if (_transitionSceneSwitched && _runningScene && _runningScene->isRunning()) {
             _runningScene->onEnterTransitionDidFinish();
         }
-        _nextScene->release();
-        _nextScene = nullptr;
+        _nextScene.reset();
         _transitionDuration = 0.f;
         _transitionElapsed = 0.f;
         _transitionSceneSwitched = false;

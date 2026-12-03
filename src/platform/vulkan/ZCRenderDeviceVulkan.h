@@ -38,11 +38,11 @@ private:
     };
 
     struct PendingDraw {
-        mstd::uint32_t textureHandle{0};
-        uint32_t firstVertex{0};
-        uint32_t vertexCount{0};
+        mstd::uint32_t textureHandle{};
+        uint32_t firstVertex{};
+        uint32_t vertexCount{};
         Mat4 mvp{Mat4::identity()};
-        bool hasScissor{false};
+        bool hasScissor{};
         ScissorRect scissor{};
     };
 
@@ -51,8 +51,8 @@ private:
         VkDeviceMemory memory{VK_NULL_HANDLE};
         VkImageView imageView{VK_NULL_HANDLE};
         VkDescriptorSet descriptorSet{VK_NULL_HANDLE};
-        int width{0};
-        int height{0};
+        int width{};
+        int height{};
         int bytesPerPixel{4};
     };
 
@@ -96,9 +96,9 @@ private:
     VkPresentModeKHR choosePresentMode(const mstd::vector<VkPresentModeKHR>& presentModes) const;
     VkExtent2D chooseExtent(const VkSurfaceCapabilitiesKHR& capabilities) const;
 
-    GLFWwindow* _window{nullptr};
-    bool _ready{false};
-    bool _frameActive{false};
+    GLFWwindow* _window{};
+    bool _ready{};
+    bool _frameActive{};
     Mat4 _projection{Mat4::identity()};
 
     VkInstance _instance{VK_NULL_HANDLE};
@@ -137,8 +137,8 @@ private:
     mstd::array<VkSemaphore, kMaxFramesInFlight> _imageAvailableSemaphores{};
     mstd::array<VkSemaphore, kMaxFramesInFlight> _renderFinishedSemaphores{};
     mstd::array<VkFence, kMaxFramesInFlight> _inFlightFences{};
-    uint32_t _currentFrame{0};
-    uint32_t _currentImageIndex{0};
+    uint32_t _currentFrame{};
+    uint32_t _currentImageIndex{};
     mstd::vector<VulkanVertex> _pendingVertices;
     mstd::vector<PendingDraw> _pendingDraws;
 

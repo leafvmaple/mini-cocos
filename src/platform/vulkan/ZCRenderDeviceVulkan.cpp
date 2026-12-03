@@ -1667,13 +1667,11 @@ void RenderDeviceVulkan::cleanup() {
     if (_device != VK_NULL_HANDLE) {
         mstd::vector<mstd::uint32_t> textureIds;
         textureIds.reserve(_textures.size());
-        for (const auto& pair : _textures) {
-            textureIds.push_back(pair.first);
+        for (const auto& [id, _] : _textures) {
+            textureIds.push_back(id);
         }
         for (mstd::uint32_t id : textureIds) {
-            TextureHandle handle{};
-            handle.value = id;
-            destroyTexture(handle);
+            destroyTexture(TextureHandle{id});
         }
 
         for (uint32_t i = 0; i < kMaxFramesInFlight; ++i) {

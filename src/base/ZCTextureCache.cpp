@@ -143,8 +143,8 @@ void TextureCache::removeUnusedTextures(Director& director) {
 
 void TextureCache::removeAllTextures(Director& director) {
     if (auto* device = director.getRenderDevice()) {
-        for (const auto& kv : _entriesByKey) {
-            const TextureHandle texture = kv.second.texture;
+        for (const auto& [_, entry] : _entriesByKey) {
+            const TextureHandle texture = entry.texture;
             if (texture.isValid()) {
                 device->destroyTexture(texture);
             }

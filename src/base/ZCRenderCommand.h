@@ -13,15 +13,21 @@ inline constexpr RenderLayer kDefaultRenderLayer = 0;
 inline constexpr int kMinGlobalZOrder = -32768;
 inline constexpr int kMaxGlobalZOrder = 32767;
 
-inline mstd::uint16_t encodeGlobalZOrder(int globalZOrder) noexcept {
+[[nodiscard]] inline mstd::uint16_t encodeGlobalZOrder(int globalZOrder) noexcept {
     const int clamped = mstd::clamp(globalZOrder, kMinGlobalZOrder, kMaxGlobalZOrder);
     return static_cast<mstd::uint16_t>(clamped - kMinGlobalZOrder);
 }
 
 struct TextureHandle {
-    mstd::uint32_t value{0};
+    mstd::uint32_t value{};
 
-    constexpr bool isValid() const noexcept { return value != 0; }
+    [[nodiscard]] constexpr bool isValid() const noexcept { return value != 0; }
+    constexpr bool operator==(const TextureHandle& other) const noexcept {
+        return value == other.value;
+    }
+    constexpr bool operator!=(const TextureHandle& other) const noexcept {
+        return !(*this == other);
+    }
 };
 
 struct Color4B {
@@ -29,6 +35,11 @@ struct Color4B {
     mstd::uint8_t g{255};
     mstd::uint8_t b{255};
     mstd::uint8_t a{255};
+
+    constexpr bool operator==(const Color4B& other) const noexcept {
+        return r == other.r && g == other.g && b == other.b && a == other.a;
+    }
+    constexpr bool operator!=(const Color4B& other) const noexcept { return !(*this == other); }
 };
 
 struct QuadVertex {
@@ -40,10 +51,10 @@ struct QuadVertex {
 // Framebuffer-space clip rectangle in bottom-left pixel coordinates, matching
 // the engine's Y-up 2D orthographic projection and glScissor.
 struct ScissorRect {
-    int x{0};
-    int y{0};
-    int width{0};
-    int height{0};
+    int x{};
+    int y{};
+    int width{};
+    int height{};
 
     constexpr bool operator==(const ScissorRect& other) const noexcept {
         return x == other.x && y == other.y && width == other.width && height == other.height;
@@ -59,24 +70,25 @@ struct ScissorRect {
 // pre-transforming vertices into world space and leaving `world` identity so
 // each contiguous batch issues as one draw.
 struct RenderCommand {
-    RenderSortKey sortKey{0};
-    mstd::uint32_t submissionIndex{0};
+    RenderSortKey sortKey{};
+    mstd::uint32_t submissionIndex{};
     Mat4 world{Mat4::identity()};
     TextureHandle texture{};
     mstd::vector<QuadVertex> vertices;
     float opacity{1.f};
-    bool hasScissor{false};
+    bool hasScissor{};
     ScissorRect scissor{};
 };
 
-inline constexpr RenderSortKey makeRenderSortKey(RenderLayer layer, mstd::uint16_t globalZOrder,
-                                                 mstd::uint32_t material = 0) noexcept {
+[[nodiscard]] inline constexpr RenderSortKey
+makeRenderSortKey(RenderLayer layer, mstd::uint16_t globalZOrder,
+                  mstd::uint32_t material = 0) noexcept {
     return (static_cast<RenderSortKey>(layer) << 48) |
            (static_cast<RenderSortKey>(globalZOrder) << 32) |
            static_cast<RenderSortKey>(material);
 }
 
-inline constexpr RenderLayer getRenderLayer(RenderSortKey key) noexcept {
+[[nodiscard]] inline constexpr RenderLayer getRenderLayer(RenderSortKey key) noexcept {
     return static_cast<RenderLayer>(key >> 48);
 }
 

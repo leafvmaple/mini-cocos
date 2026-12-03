@@ -10,11 +10,11 @@ enum class PixelFormat { RGBA8Unorm };
 // packed integers). Padding is never touched. sizeBytes covers the accessible
 // allocation, including the last row. The owner must keep it alive while bound.
 struct PixelBuffer {
-    unsigned char* pixels{nullptr};
-    int width{0};
-    int height{0};
-    mstd::size_t rowPitchBytes{0};
-    mstd::size_t sizeBytes{0};
+    unsigned char* pixels{};
+    int width{};
+    int height{};
+    mstd::size_t rowPitchBytes{};
+    mstd::size_t sizeBytes{};
     PixelFormat format{PixelFormat::RGBA8Unorm};
 };
 
@@ -67,28 +67,28 @@ public:
 
 private:
     struct Texture {
-        int width{0};
-        int height{0};
-        int bytesPerPixel{0};
+        int width{};
+        int height{};
+        int bytesPerPixel{};
         // Canonical TopLeft storage; UV v=0 still addresses the bottom row,
         // just as on the existing GL/Vulkan backends.
         mstd::vector<unsigned char> pixels;
     };
     struct Vertex {
-        double x{0.0};
-        double y{0.0};
-        double u{0.0};
-        double v{0.0};
-        double r{0.0};
-        double g{0.0};
-        double b{0.0};
-        double a{0.0};
+        double x{};
+        double y{};
+        double u{};
+        double v{};
+        double r{};
+        double g{};
+        double b{};
+        double a{};
     };
     struct ClipBounds {
-        int x0{0};
-        int y0{0};
-        int x1{0};
-        int y1{0};
+        int x0{};
+        int y0{};
+        int x1{};
+        int y1{};
         bool empty() const { return x0 >= x1 || y0 >= y1; }
     };
     ClipBounds resolveTopLeftBounds(const ScissorRect& rect) const;
@@ -103,13 +103,13 @@ private:
     mstd::uint32_t _nextTextureHandle{1};
     mstd::vector<unsigned char> _ownedPixels;
     PixelBuffer _output{};
-    PixelBufferPresenter* _presenter{nullptr}; // borrowed, outlives device
+    PixelBufferPresenter* _presenter{}; // borrowed, outlives device
     Mat4 _projection{Mat4::identity()};
     Color4B _clearColor{31, 31, 38, 255};
     ScissorRect _dirtyRect{};
-    bool _hasDirtyRect{false};
-    bool _borrowed{false};
-    bool _frameReady{false};
+    bool _hasDirtyRect{};
+    bool _borrowed{};
+    bool _frameReady{};
 };
 
 } // namespace zocos

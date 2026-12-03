@@ -68,8 +68,8 @@ GLuint linkProgram(GLuint vs, GLuint fs) {
 } // namespace
 
 RenderDeviceGL::~RenderDeviceGL() {
-    for (const auto& it : _textures) {
-        const GLuint texId = it.second.id;
+    for (const auto& [_, record] : _textures) {
+        const GLuint texId = record.id;
         if (texId) {
             glDeleteTextures(1, &texId);
         }

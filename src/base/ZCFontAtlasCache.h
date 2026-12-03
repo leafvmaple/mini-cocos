@@ -1,5 +1,6 @@
 #pragma once
 
+#include "base/ZCRefPtr.h"
 #include "base/ZCStd.h"
 
 namespace zocos {
@@ -41,7 +42,7 @@ private:
     static mstd::string makeKey(const mstd::string& fontPath, float fontSize);
 
     Director& _director;
-    mstd::unordered_map<mstd::string, FontAtlas*> _atlases;
+    mstd::unordered_map<mstd::string, RefPtr<FontAtlas>> _atlases;
 };
 
 } // namespace zocos

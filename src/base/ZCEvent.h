@@ -20,17 +20,17 @@ public:
         }
     }
 
-    int getID() const { return _id; }
-    const Vec2& getLocation() const { return _location; }
-    const Vec2& getPreviousLocation() const { return _previousLocation; }
-    const Vec2& getStartLocation() const { return _startLocation; }
-    Vec2 getDelta() const {
+    int getID() const noexcept { return _id; }
+    const Vec2& getLocation() const noexcept { return _location; }
+    const Vec2& getPreviousLocation() const noexcept { return _previousLocation; }
+    const Vec2& getStartLocation() const noexcept { return _startLocation; }
+    Vec2 getDelta() const noexcept {
         return {_location.x - _previousLocation.x, _location.y - _previousLocation.y};
     }
 
 private:
-    int _id{0};
-    bool _startLocationCaptured{false};
+    int _id{};
+    bool _startLocationCaptured{};
     Vec2 _startLocation{};
     Vec2 _location{};
     Vec2 _previousLocation{};
@@ -46,10 +46,10 @@ public:
 
     virtual ~Event() = default;
 
-    Type getType() const { return _type; }
-    void stopPropagation() { _stopped = true; }
-    bool isStopped() const { return _stopped; }
-    Node* getCurrentTarget() const { return _currentTarget; }
+    Type getType() const noexcept { return _type; }
+    void stopPropagation() noexcept { _stopped = true; }
+    bool isStopped() const noexcept { return _stopped; }
+    Node* getCurrentTarget() const noexcept { return _currentTarget; }
 
 protected:
     explicit Event(Type type) : _type(type) {}
@@ -65,8 +65,8 @@ private:
     void setCurrentTarget(Node* node) { _currentTarget = node; }
 
     Type _type;
-    bool _stopped{false};
-    Node* _currentTarget{nullptr};
+    bool _stopped{};
+    Node* _currentTarget{};
 };
 
 class EventKeyboard : public Event {
@@ -75,18 +75,18 @@ public:
         : Event(Type::Keyboard), _keyCode(keyCode), _scanCode(scanCode), _modifiers(modifiers),
           _pressed(pressed), _repeated(repeated) {}
 
-    int getKeyCode() const { return _keyCode; }
-    int getScanCode() const { return _scanCode; }
-    int getModifiers() const { return _modifiers; }
-    bool isPressed() const { return _pressed; }
-    bool isRepeated() const { return _repeated; }
+    int getKeyCode() const noexcept { return _keyCode; }
+    int getScanCode() const noexcept { return _scanCode; }
+    int getModifiers() const noexcept { return _modifiers; }
+    bool isPressed() const noexcept { return _pressed; }
+    bool isRepeated() const noexcept { return _repeated; }
 
 private:
-    int _keyCode{0};
-    int _scanCode{0};
-    int _modifiers{0};
-    bool _pressed{false};
-    bool _repeated{false};
+    int _keyCode{};
+    int _scanCode{};
+    int _modifiers{};
+    bool _pressed{};
+    bool _repeated{};
 };
 
 class EventMouse : public Event {
@@ -128,26 +128,26 @@ public:
         _offsetY = offsetY;
     }
 
-    MouseEventType getMouseEventType() const { return _mouseEventType; }
-    MouseButton getMouseButton() const { return _mouseButton; }
-    int getModifiers() const { return _modifiers; }
-    float getX() const { return _x; }
-    float getY() const { return _y; }
-    float getDeltaX() const { return _deltaX; }
-    float getDeltaY() const { return _deltaY; }
-    float getOffsetX() const { return _offsetX; }
-    float getOffsetY() const { return _offsetY; }
+    MouseEventType getMouseEventType() const noexcept { return _mouseEventType; }
+    MouseButton getMouseButton() const noexcept { return _mouseButton; }
+    int getModifiers() const noexcept { return _modifiers; }
+    float getX() const noexcept { return _x; }
+    float getY() const noexcept { return _y; }
+    float getDeltaX() const noexcept { return _deltaX; }
+    float getDeltaY() const noexcept { return _deltaY; }
+    float getOffsetX() const noexcept { return _offsetX; }
+    float getOffsetY() const noexcept { return _offsetY; }
 
 private:
     MouseEventType _mouseEventType;
     MouseButton _mouseButton{MouseButton::BUTTON_UNSET};
-    int _modifiers{0};
-    float _x{0.f};
-    float _y{0.f};
-    float _deltaX{0.f};
-    float _deltaY{0.f};
-    float _offsetX{0.f};
-    float _offsetY{0.f};
+    int _modifiers{};
+    float _x{};
+    float _y{};
+    float _deltaX{};
+    float _deltaY{};
+    float _offsetX{};
+    float _offsetY{};
 };
 
 class EventTouch : public Event {
@@ -166,8 +166,8 @@ public:
         }
     }
 
-    EventCode getEventCode() const { return _eventCode; }
-    const mstd::vector<Touch*>& getTouches() const { return _touches; }
+    EventCode getEventCode() const noexcept { return _eventCode; }
+    const mstd::vector<Touch*>& getTouches() const noexcept { return _touches; }
     void addTouch(Touch* touch) {
         if (touch) {
             _touches.push_back(touch);

@@ -28,19 +28,19 @@ public:
 
 private:
     struct GLTextureRecord {
-        GLuint id{0};
-        int width{0};
-        int height{0};
+        GLuint id{};
+        int width{};
+        int height{};
         int bytesPerPixel{4};
-        GLenum uploadFormat{0};
+        GLenum uploadFormat{};
     };
 
     struct GLPendingDraw {
-        GLuint textureId{0};
-        GLint firstVertex{0};
-        GLsizei vertexCount{0};
+        GLuint textureId{};
+        GLint firstVertex{};
+        GLsizei vertexCount{};
         Mat4 mvp{Mat4::identity()};
-        bool hasScissor{false};
+        bool hasScissor{};
         ScissorRect scissor{};
     };
 
@@ -52,14 +52,14 @@ private:
     GLuint getTextureId(TextureHandle texture) const;
 
     Mat4 _projection{Mat4::identity()};
-    int _framebufferWidth{0};
-    int _framebufferHeight{0};
+    int _framebufferWidth{};
+    int _framebufferHeight{};
 
-    GLuint _spriteProgram{0};
+    GLuint _spriteProgram{};
     GLint _spriteLocMvp{-1};
     GLint _spriteLocTex{-1};
-    GLuint _spriteVao{0};
-    GLuint _spriteVbo{0};
+    GLuint _spriteVao{};
+    GLuint _spriteVbo{};
 
     // Like the Vulkan backend: accumulate every batch's vertices into one
     // buffer for the frame and record per-batch draws, so the whole frame
