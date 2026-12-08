@@ -34,6 +34,9 @@ bool Widget::hitTest(float worldX, float worldY) const {
     if (!isVisibleInHierarchy()) {
         return false;
     }
+    if (!isPointInsideClippingAncestors(Vec2{worldX, worldY})) {
+        return false;
+    }
     return containsWorldPoint(worldX, worldY);
 }
 

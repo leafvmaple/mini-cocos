@@ -158,11 +158,16 @@ public:
     [[nodiscard]] Vec2 convertToWorldSpace(const Vec2& nodePoint) const;
     [[nodiscard]] bool convertToNodeSpace(const Vec2& worldPoint, Vec2& nodePoint) const;
 
+    // Returns true if `worldPoint` lies within this node's clipping region
+    // (unclipped nodes always return true).
+    virtual bool containsClippedWorldPoint(const Vec2& /*worldPoint*/) const { return true; }
+    [[nodiscard]] bool isPointInsideClippingAncestors(const Vec2& worldPoint) const;
+
     virtual void update(float /*dt*/) {}
 
     void updateTree(float dt);
 
-    void visit(Renderer& renderer, const Mat4& parentWorld);
+    virtual void visit(Renderer& renderer, const Mat4& parentWorld);
 
 protected:
     Node() = default;

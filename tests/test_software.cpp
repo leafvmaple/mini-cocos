@@ -1,5 +1,6 @@
 #include "ZCTestFramework.h"
 #include "base/ZCRenderer.h"
+#include "2d/ZCClippingNode.h"
 #include "2d/ZCLayerColor.h"
 #include "base/ZCAutoreleasePool.h"
 #include "base/ZCRenderer.h"
@@ -354,4 +355,87 @@ ZC_TEST(software_blend_modes_and_layer_color_translucent_rounded_border) {
     ZC_CHECK_NEAR(pixel(d, 16, 1)[2], 100, 2);
     ZC_CHECK_NEAR(pixel(d, 16, 16)[0], 100, 2);
     ZC_CHECK_EQ(pixel(d, 16, 16)[2], 0);
+}
+
+ZC_TEST(software_clipping_node_nested_and_toggle) {
+    AutoreleasePool pool("clipping node pool");
+    SoftwareRenderDevice d;
+    Renderer r;
+
+    auto* root = Node::create();
+
+    // Outer ClippingNode covers bottom-left [4..28, 4..28] in a 32x32 framebuffer.
+    auto* outerClip = ClippingNode::create();
+    outerClip->setAnchorPoint({0.f, 0.f});
+    outerClip->setPosition(4.f, 4.f);
+    outerClip->setContentSize({24.f, 24.f});
+    root->addChild(outerClip);
+
+    // Oversized red panel spanning the entire 32x32 framebuffer in world space.
+    auto* redPanel = LayerColor::create(Color4B{255, 0, 0, 255}, 32.f, 32.f);
+    redPanel->setAnchorPoint({0.f, 0.f});
+    redPanel->setPosition(-4.f, -4.f);
+    outerClip->addChild(redPanel);
+
+    // Nested inner ClippingNode at world [12..30, 12..30]; intersection with outer is [12..28, 12..28].
+    auto* innerClip = ClippingNode::create(Rect{0.f, 0.f, 18.f, 18.f});
+    innerClip->setAnchorPoint({0.f, 0.f});
+    innerClip->setPosition(8.f, 8.f); // world (12, 12)
+    outerClip->addChild(innerClip);
+
+    auto* bluePanel = LayerColor::create(Color4B{0, 0, 255, 255}, 32.f, 32.f);
+    bluePanel->setAnchorPoint({0.f, 0.f});
+    bluePanel->setPosition(-12.f, -12.f);
+    innerClip->addChild(bluePanel);
+
+    // Disjoint nested ClippingNode outside outerClip: intersection is empty -> culled completely.
+    auto* disjointClip = ClippingNode::create(Rect{0.f, 0.f, 2.f, 2.f});
+    disjointClip->setAnchorPoint({0.f, 0.f});
+    disjointClip->setPosition(-4.f, -4.f); // world [0..2, 0..2]
+    outerClip->addChild(disjointClip);
+
+    auto* greenPanel = LayerColor::create(Color4B{0, 255, 0, 255}, 32.f, 32.f);
+    greenPanel->setAnchorPoint({0.f, 0.f});
+    disjointClip->addChild(greenPanel);
+
+    // Sibling after outerClip must be unclipped (scissor properly popped).
+    auto* cornerDot = LayerColor::create(Color4B{0, 200, 0, 255}, 2.f, 2.f);
+    cornerDot->setAnchorPoint({0.f, 0.f});
+    cornerDot->setPosition(0.f, 30.f); // TopLeft y=0..1, x=0..1
+    root->addChild(cornerDot);
+
+    d.setClearColor({0, 0, 0, 255});
+    r.beginFrame(projection(32, 32));
+    root->visit(r, Mat4::identity());
+    r.flush(d, 32, 32);
+    r.endFrame();
+
+    // Note: pixel(d, x, topLeftY); worldY = 31 - topLeftY.
+    // (1, 30) -> world (1, 1): outside outerClip, disjoint green culled -> stays black.
+    ZC_CHECK_EQ(pixel(d, 1, 30)[0], 0);
+    ZC_CHECK_EQ(pixel(d, 1, 30)[1], 0);
+    ZC_CHECK_EQ(pixel(d, 1, 30)[2], 0);
+    // (8, 23) -> world (8, 8): inside outerClip [4..28], outside innerClip [12..28] -> red.
+    ZC_CHECK_EQ(pixel(d, 8, 23)[0], 255);
+    ZC_CHECK_EQ(pixel(d, 8, 23)[2], 0);
+    // (16, 15) -> world (16, 16): inside intersection [12..28, 12..28] -> blue.
+    ZC_CHECK_EQ(pixel(d, 16, 15)[0], 0);
+    ZC_CHECK_EQ(pixel(d, 16, 15)[2], 255);
+    // (29, 2) -> world (29, 29): inside innerClip [12..30] but outside outerClip [4..28] -> black.
+    ZC_CHECK_EQ(pixel(d, 29, 2)[0], 0);
+    ZC_CHECK_EQ(pixel(d, 29, 2)[2], 0);
+    // (0, 0) -> world (0, 31): sibling cornerDot rendered unclipped -> green.
+    ZC_CHECK_EQ(pixel(d, 0, 0)[1], 200);
+
+    // Disabling clipping on outerClip lets both redPanel (at world (3, 1)) and
+    // disjointClip's greenPanel (at world (1, 1), previously culled) render.
+    outerClip->setClippingEnabled(false);
+    d.setClearColor({0, 0, 0, 255});
+    r.beginFrame(projection(32, 32));
+    root->visit(r, Mat4::identity());
+    r.flush(d, 32, 32);
+    r.endFrame();
+
+    ZC_CHECK_EQ(pixel(d, 3, 30)[0], 255);
+    ZC_CHECK_EQ(pixel(d, 1, 30)[1], 255);
 }

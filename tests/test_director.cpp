@@ -3,6 +3,7 @@
 #include "2d/ZCScene.h"
 #include "base/ZCAction.h"
 #include "base/ZCAutoreleasePool.h"
+#include "2d/ZCClippingNode.h"
 #include "base/ZCDirector.h"
 #include "base/ZCEvent.h"
 #include "base/ZCEventListener.h"
@@ -452,6 +453,85 @@ ZC_TEST(node_reparent_refreshes_event_dispatcher_scene_graph_priority) {
     tap();
     ZC_CHECK_EQ(firstClicks, 1);
     ZC_CHECK_EQ(secondClicks, 1);
+
+    director.shutdown();
+    scene->release();
+}
+
+ZC_TEST(widget_touch_respects_ancestor_clipping_node) {
+    Director& director = Director::getInstance();
+    director.shutdown();
+
+    auto* scene = new RecordingScene();
+    auto* behind = new TrackingWidget();
+    behind->setAnchorPoint({0.f, 0.f});
+    behind->setContentSize({100.f, 100.f});
+
+    auto* outerClip = ClippingNode::create();
+    outerClip->setAnchorPoint({0.f, 0.f});
+    outerClip->setPosition(0.f, 0.f);
+    outerClip->setContentSize({60.f, 60.f});
+
+    auto* innerClip = ClippingNode::create(Rect{0.f, 0.f, 40.f, 40.f});
+    innerClip->setAnchorPoint({0.f, 0.f});
+    innerClip->setPosition(0.f, 0.f);
+
+    auto* clippedWidget = new TrackingWidget();
+    clippedWidget->setAnchorPoint({0.f, 0.f});
+    clippedWidget->setContentSize({100.f, 100.f});
+
+    int behindClicks = 0;
+    int clippedClicks = 0;
+    behind->addEventListener([&](ui::Widget&) { ++behindClicks; });
+    clippedWidget->addEventListener([&](ui::Widget&) { ++clippedClicks; });
+
+    innerClip->addChild(clippedWidget);
+    outerClip->addChild(innerClip);
+    scene->addChild(behind, 0);
+    scene->addChild(outerClip, 1);
+    behind->release();
+    clippedWidget->release();
+    director.runWithScene(scene);
+
+    auto tapAt = [&](float x, float y) {
+        Touch touch;
+        touch.setTouchInfo(0, x, y);
+        EventTouch began(EventTouch::EventCode::BEGAN, &touch);
+        director.getEventDispatcher().dispatchEvent(began);
+        EventTouch ended(EventTouch::EventCode::ENDED, &touch);
+        director.getEventDispatcher().dispatchEvent(ended);
+    };
+
+    // Inside both clips -> top clippedWidget receives and swallows the touch.
+    tapAt(20.f, 20.f);
+    ZC_CHECK_EQ(clippedClicks, 1);
+    ZC_CHECK_EQ(behindClicks, 0);
+
+    // Inside outerClip [0..60] but outside innerClip [0..40] -> clippedWidget ignored, behind wins.
+    tapAt(50.f, 50.f);
+    ZC_CHECK_EQ(clippedClicks, 1);
+    ZC_CHECK_EQ(behindClicks, 1);
+
+    // Outside both clips -> behind wins.
+    tapAt(80.f, 80.f);
+    ZC_CHECK_EQ(clippedClicks, 1);
+    ZC_CHECK_EQ(behindClicks, 2);
+
+    // Disabling innerClip lets (50, 50) hit clippedWidget, while outerClip still clips (80, 80).
+    innerClip->setClippingEnabled(false);
+    tapAt(50.f, 50.f);
+    ZC_CHECK_EQ(clippedClicks, 2);
+    ZC_CHECK_EQ(behindClicks, 2);
+
+    tapAt(80.f, 80.f);
+    ZC_CHECK_EQ(clippedClicks, 2);
+    ZC_CHECK_EQ(behindClicks, 3);
+
+    // Disabling outerClip lets (80, 80) hit clippedWidget too.
+    outerClip->setClippingEnabled(false);
+    tapAt(80.f, 80.f);
+    ZC_CHECK_EQ(clippedClicks, 3);
+    ZC_CHECK_EQ(behindClicks, 3);
 
     director.shutdown();
     scene->release();

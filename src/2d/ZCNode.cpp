@@ -422,6 +422,15 @@ bool Node::convertToNodeSpace(const Vec2& worldPoint, Vec2& nodePoint) const {
     return true;
 }
 
+bool Node::isPointInsideClippingAncestors(const Vec2& worldPoint) const {
+    for (const Node* ancestor = _parent; ancestor; ancestor = ancestor->_parent) {
+        if (!ancestor->containsClippedWorldPoint(worldPoint)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void Node::updateTree(float dt) {
     if (!_paused) {
         update(dt);
