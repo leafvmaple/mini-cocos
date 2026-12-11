@@ -32,8 +32,7 @@ class RenderDevice {
 public:
     virtual ~RenderDevice() = default;
 
-    virtual void beginFrame(const Mat4& projection, int framebufferWidth,
-                            int framebufferHeight) = 0;
+    virtual void beginFrame(const Mat4& projection, int framebufferWidth, int framebufferHeight) = 0;
     virtual void submit(const RenderCommand& command) = 0;
     virtual void endFrame() = 0;
 
@@ -50,6 +49,22 @@ public:
     // callers never need to think about origin differences.
     virtual void updateTextureRegion(TextureHandle texture, int x, int y, int width, int height,
                                      const TextureUploadData& data) = 0;
+
+    // Optional offscreen render-target support (defaults to unsupported).
+    // A render-target texture can be bound via beginOffscreenPass() to receive
+    // submit() calls, then sampled as a premultiplied-alpha TextureHandle.
+    virtual TextureHandle createRenderTargetTexture(int width, int height) {
+        (void)width;
+        (void)height;
+        return {};
+    }
+    virtual bool beginOffscreenPass(TextureHandle target, const Mat4& projection, Color4B clearColor) {
+        (void)target;
+        (void)projection;
+        (void)clearColor;
+        return false;
+    }
+    virtual void endOffscreenPass() {}
 };
 
 } // namespace zocos

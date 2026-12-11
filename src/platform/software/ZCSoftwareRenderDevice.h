@@ -28,8 +28,7 @@ public:
 
 class SoftwareRenderDevice final : public RenderDevice {
 public:
-    explicit SoftwareRenderDevice(PixelBufferPresenter* presenter = nullptr)
-        : _presenter(presenter) {}
+    explicit SoftwareRenderDevice(PixelBufferPresenter* presenter = nullptr) : _presenter(presenter) {}
     // Owns texture/storage state and keeps pointers into its output storage.
     // Keep the device at a stable address rather than duplicating these bindings.
     SoftwareRenderDevice(const SoftwareRenderDevice&) = delete;
@@ -64,6 +63,9 @@ public:
     void destroyTexture(TextureHandle texture) override;
     void updateTextureRegion(TextureHandle texture, int x, int y, int width, int height,
                              const TextureUploadData& data) override;
+    TextureHandle createRenderTargetTexture(int width, int height) override;
+    bool beginOffscreenPass(TextureHandle target, const Mat4& projection, Color4B clearColor) override;
+    void endOffscreenPass() override;
 
 private:
     struct Texture {
@@ -91,17 +93,25 @@ private:
         int y1{};
         bool empty() const { return x0 >= x1 || y0 >= y1; }
     };
+    struct SavedPassState {
+        PixelBuffer output{};
+        Mat4 projection{Mat4::identity()};
+        ScissorRect dirtyRect{};
+        bool hasDirtyRect{};
+        bool frameReady{};
+    };
+    void clearOutputRect(const ClipBounds& bounds, Color4B color);
     ClipBounds resolveTopLeftBounds(const ScissorRect& rect) const;
     static ClipBounds intersectBounds(const ClipBounds& a, const ClipBounds& b);
-    void drawTriangle(Vertex a, Vertex b, Vertex c, const Texture* texture,
-                      const ClipBounds& clip, BlendMode blendMode);
-    void rasterize(Vertex a, Vertex b, Vertex c, const Texture* texture, const ClipBounds& clip,
-                   BlendMode blendMode);
+    void drawTriangle(Vertex a, Vertex b, Vertex c, const Texture* texture, const ClipBounds& clip,
+                      BlendMode blendMode);
+    void rasterize(Vertex a, Vertex b, Vertex c, const Texture* texture, const ClipBounds& clip, BlendMode blendMode);
     static bool validBuffer(const PixelBuffer& buffer);
     static bool validUpload(int width, int height, int bpp, const TextureUploadData& data);
 
     mstd::unordered_map<mstd::uint32_t, Texture> _textures;
     mstd::uint32_t _nextTextureHandle{1};
+    mstd::vector<SavedPassState> _offscreenStack;
     mstd::vector<unsigned char> _ownedPixels;
     PixelBuffer _output{};
     PixelBufferPresenter* _presenter{}; // borrowed, outlives device

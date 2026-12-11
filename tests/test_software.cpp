@@ -2,6 +2,7 @@
 #include "base/ZCRenderer.h"
 #include "2d/ZCClippingNode.h"
 #include "2d/ZCLayerColor.h"
+#include "2d/ZCRenderTexture.h"
 #include "base/ZCAutoreleasePool.h"
 #include "base/ZCRenderer.h"
 #include "platform/software/ZCSoftwareRenderDevice.h"
@@ -25,13 +26,11 @@ TextureHandle solid(SoftwareRenderDevice& device, Color4B color = {}) {
     unsigned char pixels[] = {color.r, color.g, color.b, color.a};
     return device.createTexture({1, 1, TextureFormat::RGBA8Unorm, {pixels}});
 }
-RenderCommand quad(TextureHandle texture, float x = 0, float y = 0, float w = 4, float h = 4,
-                   Color4B color = {}) {
+RenderCommand quad(TextureHandle texture, float x = 0, float y = 0, float w = 4, float h = 4, Color4B color = {}) {
     RenderCommand cmd;
     cmd.texture = texture;
-    cmd.vertices = {{{x, y}, {0, 0}, color},         {{x + w, y}, {1, 0}, color},
-                    {{x + w, y + h}, {1, 1}, color}, {{x, y}, {0, 0}, color},
-                    {{x + w, y + h}, {1, 1}, color}, {{x, y + h}, {0, 1}, color}};
+    cmd.vertices = {{{x, y}, {0, 0}, color}, {{x + w, y}, {1, 0}, color},     {{x + w, y + h}, {1, 1}, color},
+                    {{x, y}, {0, 0}, color}, {{x + w, y + h}, {1, 1}, color}, {{x, y + h}, {0, 1}, color}};
     return cmd;
 }
 const unsigned char* pixel(const SoftwareRenderDevice& d, int x, int topY) {
@@ -131,8 +130,7 @@ ZC_TEST(software_shared_edges_and_reversed_winding) {
 
 ZC_TEST(software_texture_origins_and_strides) {
     // Two RGBA pixels per row plus four sentinel padding bytes.
-    unsigned char top[] = {255, 0, 0,   255, 0,   255, 0, 255, 7, 7, 7, 7,
-                           0,   0, 255, 255, 255, 255, 0, 255, 7, 7, 7, 7};
+    unsigned char top[] = {255, 0, 0, 255, 0, 255, 0, 255, 7, 7, 7, 7, 0, 0, 255, 255, 255, 255, 0, 255, 7, 7, 7, 7};
     unsigned char bottom[24];
     mstd::memcpy(bottom, top + 12, 12);
     mstd::memcpy(bottom + 12, top, 12);
@@ -142,8 +140,7 @@ ZC_TEST(software_texture_origins_and_strides) {
             {2,
              2,
              TextureFormat::RGBA8Unorm,
-             {origin ? bottom : top, 12,
-              origin ? TextureDataOrigin::BottomLeft : TextureDataOrigin::TopLeft}});
+             {origin ? bottom : top, 12, origin ? TextureDataOrigin::BottomLeft : TextureDataOrigin::TopLeft}});
         start(d);
         d.submit(quad(t));
         ZC_CHECK_EQ(pixel(d, 0, 0)[0], 255);
@@ -302,14 +299,13 @@ ZC_TEST(software_blend_modes_and_layer_color_translucent_rounded_border) {
     r.addDrawSolidRect(Mat4::translate(0.f, 0.f), Size{4.f, 4.f}, Color4B{200, 100, 0, 128}, 1.f, 0,
                        BlendMode::AlphaBlend);
     // Additive: (100, 100, 255) @ ~50% + (100, 50, 20) -> ~(150, 100, 148).
-    r.addDrawSolidRect(Mat4::translate(4.f, 0.f), Size{4.f, 4.f}, Color4B{100, 100, 255, 128}, 1.f,
-                       0, BlendMode::Additive);
+    r.addDrawSolidRect(Mat4::translate(4.f, 0.f), Size{4.f, 4.f}, Color4B{100, 100, 255, 128}, 1.f, 0,
+                       BlendMode::Additive);
     // Premultiplied: src=(80, 40, 20), a=0.5 -> 80 + 100*0.5 = 130, 40 + 50*0.5 = 65, 20 + 20*0.5 = 30.
     r.addDrawSolidRect(Mat4::translate(8.f, 0.f), Size{4.f, 4.f}, Color4B{80, 40, 20, 128}, 1.f, 0,
                        BlendMode::Premultiplied);
     // Opaque: overwrites directly without blending even when alpha < 255.
-    r.addDrawSolidRect(Mat4::translate(12.f, 0.f), Size{4.f, 4.f}, Color4B{12, 34, 56, 80}, 1.f, 0,
-                       BlendMode::Opaque);
+    r.addDrawSolidRect(Mat4::translate(12.f, 0.f), Size{4.f, 4.f}, Color4B{12, 34, 56, 80}, 1.f, 0, BlendMode::Opaque);
     r.flush(d, 16, 4);
     r.endFrame();
 
@@ -438,4 +434,139 @@ ZC_TEST(software_clipping_node_nested_and_toggle) {
 
     ZC_CHECK_EQ(pixel(d, 3, 30)[0], 255);
     ZC_CHECK_EQ(pixel(d, 1, 30)[1], 255);
+}
+
+ZC_TEST(software_render_texture_group_opacity_no_bleed_and_caching) {
+    SoftwareRenderDevice d;
+    Renderer r;
+    {
+        AutoreleasePool pool("render texture window pool");
+        auto* root = Node::create();
+
+        // 16x16 offscreen window surface at world (4, 4) with 50% window-level opacity.
+        auto* window = RenderTexture::create(d, 16, 16);
+        ZC_CHECK(window != nullptr);
+        window->setAnchorPoint({0.f, 0.f});
+        window->setPosition(4.f, 4.f);
+        window->setOpacity(0.5f);
+        root->addChild(window);
+
+        // Full red background inside window (z=0), overlapped on its top half [y=8..16]
+        // by an opaque blue header (z=1).
+        auto* bg = LayerColor::create(Color4B{200, 0, 0, 255}, 16.f, 16.f);
+        bg->setAnchorPoint({0.f, 0.f});
+        window->addChild(bg, 0);
+
+        auto* header = LayerColor::create(Color4B{0, 0, 200, 255}, 16.f, 8.f);
+        header->setAnchorPoint({0.f, 0.f});
+        header->setPosition(0.f, 8.f);
+        window->addChild(header, 1);
+
+        // Frame 1: capture children once and composite at 50% over green desktop (0, 100, 0).
+        d.setClearColor({0, 100, 0, 255});
+        r.beginFrame(projection(32, 32));
+        root->visit(r, Mat4::identity());
+        r.flush(d, 32, 32);
+        r.endFrame();
+
+        ZC_CHECK_EQ(window->getCaptureCount(), static_cast<mstd::size_t>(1));
+
+        // Top half of window: world (10, 16) -> TopLeft (10, 15).
+        // True group opacity: blue completely occludes red inside the offscreen buffer,
+        // so compositing at 50% over (0, 100, 0) yields (0, 50, 100) with ZERO red bleed!
+        ZC_CHECK_EQ(pixel(d, 10, 15)[0], 0);
+        ZC_CHECK_NEAR(pixel(d, 10, 15)[1], 50, 2);
+        ZC_CHECK_NEAR(pixel(d, 10, 15)[2], 100, 2);
+
+        // Bottom half of window: world (10, 8) -> TopLeft (10, 23).
+        // Red @ 50% over green (0, 100, 0) yields (100, 50, 0) and proves upright Y orientation.
+        ZC_CHECK_NEAR(pixel(d, 10, 23)[0], 100, 2);
+        ZC_CHECK_NEAR(pixel(d, 10, 23)[1], 50, 2);
+        ZC_CHECK_EQ(pixel(d, 10, 23)[2], 0);
+
+        // Outside window: desktop green untouched.
+        ZC_CHECK_EQ(pixel(d, 1, 30)[1], 100);
+
+        // Frame 2: dragging and changing opacity reuses the cached surface (no recapture).
+        window->setPosition(12.f, 4.f);
+        window->setOpacity(1.f);
+        d.setClearColor({0, 100, 0, 255});
+        r.beginFrame(projection(32, 32));
+        root->visit(r, Mat4::identity());
+        r.flush(d, 32, 32);
+        r.endFrame();
+
+        ZC_CHECK_EQ(window->getCaptureCount(), static_cast<mstd::size_t>(1));
+        ZC_CHECK_EQ(pixel(d, 20, 15)[0], 0);
+        ZC_CHECK_EQ(pixel(d, 20, 15)[2], 200);
+        ZC_CHECK_EQ(pixel(d, 20, 23)[0], 200);
+        ZC_CHECK_EQ(pixel(d, 6, 23)[1], 100); // old area back to desktop green
+
+        // Frame 3: markDirty() triggers recapture with updated child color.
+        bg->setColor(Color4B{0, 220, 0, 255});
+        window->markDirty();
+        d.setClearColor({0, 0, 0, 255});
+        r.beginFrame(projection(32, 32));
+        root->visit(r, Mat4::identity());
+        r.flush(d, 32, 32);
+        r.endFrame();
+
+        ZC_CHECK_EQ(window->getCaptureCount(), static_cast<mstd::size_t>(2));
+        ZC_CHECK_EQ(pixel(d, 20, 23)[1], 220);
+    }
+    // RenderTexture destructor destroys its offscreen texture cleanly.
+    ZC_CHECK_EQ(d.getTextureCount(), static_cast<mstd::size_t>(0));
+}
+
+ZC_TEST(software_render_texture_premultiplied_translucent_and_nested) {
+    SoftwareRenderDevice d;
+    Renderer r;
+    AutoreleasePool pool("render texture premultiplied pool");
+
+    // 1. Explicit capture of a 50% translucent red panel into transparent offscreen buffer,
+    // then composited at 50% window opacity over white (255, 255, 255).
+    // Effective alpha = 0.25 -> expected RGB = (200*0.25 + 255*0.75, 255*0.75, 255*0.75) = (241, 191, 191).
+    auto* rt = RenderTexture::create(d, 16, 16);
+    ZC_CHECK(rt != nullptr);
+    rt->setAnchorPoint({0.f, 0.f});
+    rt->setPosition(0.f, 0.f);
+    rt->setOpacity(0.5f);
+
+    auto* translucentPanel = LayerColor::create(Color4B{200, 0, 0, 128}, 16.f, 16.f);
+    translucentPanel->setAnchorPoint({0.f, 0.f});
+    ZC_CHECK(rt->capture(*translucentPanel, Color4B{0, 0, 0, 0}));
+
+    d.setClearColor({255, 255, 255, 255});
+    r.beginFrame(projection(16, 16));
+    rt->visit(r, Mat4::identity());
+    r.flush(d, 16, 16);
+    r.endFrame();
+
+    ZC_CHECK_NEAR(pixel(d, 8, 8)[0], 241, 3);
+    ZC_CHECK_NEAR(pixel(d, 8, 8)[1], 191, 3);
+    ZC_CHECK_NEAR(pixel(d, 8, 8)[2], 191, 3);
+
+    // 2. Nested RenderTexture: inner opaque blue surface at 50% inside outer surface at 100%
+    // over black background -> (0, 0, 100).
+    auto* outer = RenderTexture::create(d, 16, 16);
+    auto* inner = RenderTexture::create(d, 8, 8);
+    outer->setAnchorPoint({0.f, 0.f});
+    inner->setAnchorPoint({0.f, 0.f});
+    inner->setPosition(4.f, 4.f);
+    inner->setOpacity(0.5f);
+
+    auto* blueBox = LayerColor::create(Color4B{0, 0, 200, 255}, 8.f, 8.f);
+    blueBox->setAnchorPoint({0.f, 0.f});
+    inner->addChild(blueBox);
+    outer->addChild(inner);
+
+    d.setClearColor({0, 0, 0, 255});
+    r.beginFrame(projection(16, 16));
+    outer->visit(r, Mat4::identity());
+    r.flush(d, 16, 16);
+    r.endFrame();
+
+    ZC_CHECK_EQ(pixel(d, 8, 8)[0], 0);
+    ZC_CHECK_NEAR(pixel(d, 8, 8)[2], 100, 2);
+    ZC_CHECK_EQ(pixel(d, 1, 1)[2], 0);
 }
