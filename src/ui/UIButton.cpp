@@ -21,8 +21,8 @@ void destroyTexture(Director& director, TextureHandle& inOutTexture) {
     inOutTexture = {};
 }
 
-bool createSolidTexture(Director& director, unsigned char r, unsigned char g, unsigned char b,
-                        unsigned char a, TextureHandle& outTexture) {
+bool createSolidTexture(Director& director, unsigned char r, unsigned char g, unsigned char b, unsigned char a,
+                        TextureHandle& outTexture) {
     auto* device = director.getRenderDevice();
     if (!device) {
         return false;
@@ -130,8 +130,7 @@ void Button::draw(Renderer& renderer, const Mat4& world) {
         return;
     }
 
-    const TextureHandle texture =
-        (isPressed() && _pressedTexture.isValid()) ? _pressedTexture : _normalTexture;
+    const TextureHandle texture = (isPressed() && _pressedTexture.isValid()) ? _pressedTexture : _normalTexture;
     if (!texture.isValid()) {
         return;
     }

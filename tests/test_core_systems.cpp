@@ -254,18 +254,16 @@ ZC_TEST(action_tag_queries_include_pending_actions) {
 
     node.enter();
     pending->setTag(9);
-    manager.addAction(
-        CallFunc::create([&]() {
-            manager.addAction(pending, &node);
-            ZC_CHECK_EQ(manager.getActionByTag(9, &node), pending);
-            ZC_CHECK_EQ(manager.getNumberOfRunningActionsInTarget(&node),
-                        static_cast<mstd::size_t>(2));
-            ZC_CHECK_EQ(manager.getNumberOfRunningActionsInTargetByTag(&node, 9),
-                        static_cast<mstd::size_t>(1));
-            manager.removeActionByTag(9, &node);
-            ZC_CHECK_EQ(manager.getActionByTag(9, &node), nullptr);
-        }),
-        &node);
+    manager.addAction(CallFunc::create([&]() {
+                          manager.addAction(pending, &node);
+                          ZC_CHECK_EQ(manager.getActionByTag(9, &node), pending);
+                          ZC_CHECK_EQ(manager.getNumberOfRunningActionsInTarget(&node), static_cast<mstd::size_t>(2));
+                          ZC_CHECK_EQ(manager.getNumberOfRunningActionsInTargetByTag(&node, 9),
+                                      static_cast<mstd::size_t>(1));
+                          manager.removeActionByTag(9, &node);
+                          ZC_CHECK_EQ(manager.getActionByTag(9, &node), nullptr);
+                      }),
+                      &node);
 
     manager.update(0.f);
     ZC_CHECK_EQ(manager.getRunningActionCount(), static_cast<mstd::size_t>(0));
@@ -311,8 +309,7 @@ ZC_TEST(remove_self_honors_cleanup_flag) {
     ZC_CHECK_EQ(withoutCleanup.cleanupCount, 0);
 
     parent.addChild(&withCleanup);
-    manager.addAction(Sequence::create({CallFunc::create([]() {}), RemoveSelf::create()}),
-                      &withCleanup);
+    manager.addAction(Sequence::create({CallFunc::create([]() {}), RemoveSelf::create()}), &withCleanup);
     manager.update(0.f);
     ZC_CHECK_EQ(withCleanup.getParent(), nullptr);
     ZC_CHECK_EQ(withCleanup.cleanupCount, 1);

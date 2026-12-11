@@ -44,8 +44,7 @@ public:
     void endFrame() override {}
     TextureHandle createTexture(const TextureCreateInfo&) override { return {}; }
     void destroyTexture(TextureHandle) override {}
-    void updateTextureRegion(TextureHandle, int, int, int, int, const TextureUploadData&) override {
-    }
+    void updateTextureRegion(TextureHandle, int, int, int, int, const TextureUploadData&) override {}
 };
 } // namespace
 
@@ -53,9 +52,7 @@ public:
 // Director scene-stack code without creating a window or render device.
 mstd::unique_ptr<View> createDefaultView() { return mstd::make_unique<HeadlessView>(); }
 
-mstd::unique_ptr<RenderDevice> createDefaultRenderDevice(View&) {
-    return mstd::make_unique<HeadlessRenderDevice>();
-}
+mstd::unique_ptr<RenderDevice> createDefaultRenderDevice(View&) { return mstd::make_unique<HeadlessRenderDevice>(); }
 
 FontAtlasCache::FontAtlasCache(Director& director) : _director(director) {}
 FontAtlasCache::~FontAtlasCache() = default;

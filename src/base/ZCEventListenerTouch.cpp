@@ -16,9 +16,7 @@ EventListenerTouchOneByOne* EventListenerTouchOneByOne::create() {
 
 bool EventListenerTouchOneByOne::init() { return true; }
 
-bool EventListenerTouchOneByOne::hasCallbacks() const {
-    return static_cast<bool>(onTouchBegan);
-}
+bool EventListenerTouchOneByOne::hasCallbacks() const { return static_cast<bool>(onTouchBegan); }
 
 bool EventListenerTouchOneByOne::dispatchEvent(Event& event) {
     if (event.getType() != Event::Type::Touch) {
@@ -57,8 +55,7 @@ bool EventListenerTouchOneByOne::dispatchEvent(Event& event) {
 }
 
 bool EventListenerTouchOneByOne::hasClaimedTouch(int touchId) const {
-    return mstd::find(_claimedTouchIds.begin(), _claimedTouchIds.end(), touchId) !=
-           _claimedTouchIds.end();
+    return mstd::find(_claimedTouchIds.begin(), _claimedTouchIds.end(), touchId) != _claimedTouchIds.end();
 }
 
 void EventListenerTouchOneByOne::claimTouch(int touchId) {
@@ -74,7 +71,6 @@ void EventListenerTouchOneByOne::unclaimTouch(int touchId) {
     }
 }
 
-EventListenerTouchOneByOne::EventListenerTouchOneByOne()
-    : EventListener(Type::TouchOneByOne) {}
+EventListenerTouchOneByOne::EventListenerTouchOneByOne() : EventListener(Type::TouchOneByOne) {}
 
 } // namespace zocos

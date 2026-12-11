@@ -12,8 +12,8 @@ namespace zocos {
 
 Label::Label(Director& director) : _director(director) {}
 
-Label* Label::createWithTTF(Director& director, const mstd::string& text,
-                            const mstd::string& fontPath, float fontSize) {
+Label* Label::createWithTTF(Director& director, const mstd::string& text, const mstd::string& fontPath,
+                            float fontSize) {
     auto* label = new (mstd::nothrow) Label(director);
     if (label && label->init()) {
         label->_fontSize = mstd::max(1.f, fontSize);
@@ -66,8 +66,7 @@ bool Label::setFontAtlas(FontAtlas* fontAtlas) {
 }
 
 bool Label::setTTF(const mstd::string& fontPath) {
-    if (_fontAtlas && _fontPath == fontPath &&
-        mstd::fabs(_fontSize - _fontAtlas->getFontSize()) <= 1e-4f) {
+    if (_fontAtlas && _fontPath == fontPath && mstd::fabs(_fontSize - _fontAtlas->getFontSize()) <= 1e-4f) {
         return true;
     }
 
@@ -141,8 +140,7 @@ bool Label::updateContent() {
 void Label::computeHorizontalKernings() {
     _horizontalKernings.assign(_utf32Text.size(), 0.f);
     for (mstd::size_t i = 1; i < _utf32Text.size(); ++i) {
-        _horizontalKernings[i] =
-            _fontAtlas->getHorizontalKerningForChars(_utf32Text[i - 1], _utf32Text[i]);
+        _horizontalKernings[i] = _fontAtlas->getHorizontalKerningForChars(_utf32Text[i - 1], _utf32Text[i]);
     }
 }
 
@@ -219,8 +217,8 @@ void Label::alignText() {
     }
 }
 
-void Label::recordLetterInfo(mstd::size_t letterIndex, char32_t utf32Char, float positionX,
-                             float positionY, int atlasIndex, int lineIndex, bool valid) {
+void Label::recordLetterInfo(mstd::size_t letterIndex, char32_t utf32Char, float positionX, float positionY,
+                             int atlasIndex, int lineIndex, bool valid) {
     LetterInfo& info = _lettersInfo[letterIndex];
     info.utf32Char = utf32Char;
     info.valid = valid;

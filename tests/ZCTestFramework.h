@@ -36,34 +36,33 @@ inline int runAll() {
             std::printf("[ ok ] %s\n", tc.name);
         }
     }
-    std::printf("\n%s: %zu test(s), %d check failure(s)\n", totalFailures ? "FAILED" : "PASSED",
-                registry().size(), totalFailures);
+    std::printf("\n%s: %zu test(s), %d check failure(s)\n", totalFailures ? "FAILED" : "PASSED", registry().size(),
+                totalFailures);
     return totalFailures ? 1 : 0;
 }
 
 } // namespace zctest
 
-#define ZC_TEST(name)                                                                              \
-    static void name(int& _zc_fail);                                                               \
-    static ::zctest::Registrar _zc_reg_##name(#name, &name);                                       \
+#define ZC_TEST(name)                                                                                                  \
+    static void name(int& _zc_fail);                                                                                   \
+    static ::zctest::Registrar _zc_reg_##name(#name, &name);                                                           \
     static void name(int& _zc_fail)
 
-#define ZC_CHECK(cond)                                                                             \
-    do {                                                                                           \
-        if (!(cond)) {                                                                             \
-            ++_zc_fail;                                                                            \
-            std::printf("    check failed: %s (%s:%d)\n", #cond, __FILE__, __LINE__);              \
-        }                                                                                          \
+#define ZC_CHECK(cond)                                                                                                 \
+    do {                                                                                                               \
+        if (!(cond)) {                                                                                                 \
+            ++_zc_fail;                                                                                                \
+            std::printf("    check failed: %s (%s:%d)\n", #cond, __FILE__, __LINE__);                                  \
+        }                                                                                                              \
     } while (0)
 
 #define ZC_CHECK_EQ(a, b) ZC_CHECK((a) == (b))
 
-#define ZC_CHECK_NEAR(a, b, eps)                                                                   \
-    do {                                                                                           \
-        const double _zc_d = static_cast<double>(a) - static_cast<double>(b);                      \
-        if (_zc_d > (eps) || _zc_d < -(eps)) {                                                     \
-            ++_zc_fail;                                                                            \
-            std::printf("    check failed: |%s - %s| > %s (%s:%d)\n", #a, #b, #eps, __FILE__,       \
-                        __LINE__);                                                                 \
-        }                                                                                          \
+#define ZC_CHECK_NEAR(a, b, eps)                                                                                       \
+    do {                                                                                                               \
+        const double _zc_d = static_cast<double>(a) - static_cast<double>(b);                                          \
+        if (_zc_d > (eps) || _zc_d < -(eps)) {                                                                         \
+            ++_zc_fail;                                                                                                \
+            std::printf("    check failed: |%s - %s| > %s (%s:%d)\n", #a, #b, #eps, __FILE__, __LINE__);               \
+        }                                                                                                              \
     } while (0)

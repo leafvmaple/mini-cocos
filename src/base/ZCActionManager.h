@@ -46,8 +46,7 @@ private:
         bool paused{};
     };
 
-    template <typename Fn>
-    void forEachEntry(Fn&& fn) {
+    template <typename Fn> void forEachEntry(Fn&& fn) {
         for (auto& entry : _entries) {
             fn(entry);
         }
@@ -56,8 +55,7 @@ private:
         }
     }
 
-    template <typename Fn>
-    void forEachEntry(Fn&& fn) const {
+    template <typename Fn> void forEachEntry(Fn&& fn) const {
         for (const auto& entry : _entries) {
             fn(entry);
         }
@@ -66,8 +64,7 @@ private:
         }
     }
 
-    template <typename Pred>
-    Entry* findFirstEntry(Pred&& pred) {
+    template <typename Pred> Entry* findFirstEntry(Pred&& pred) {
         for (auto& entry : _entries) {
             if (pred(entry)) {
                 return &entry;
@@ -81,8 +78,7 @@ private:
         return nullptr;
     }
 
-    template <typename Pred>
-    const Entry* findFirstEntry(Pred&& pred) const {
+    template <typename Pred> const Entry* findFirstEntry(Pred&& pred) const {
         for (const auto& entry : _entries) {
             if (pred(entry)) {
                 return &entry;

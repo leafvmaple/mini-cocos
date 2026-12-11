@@ -107,9 +107,8 @@ bool LuaEngine::executeScriptFile(const char* scriptPath, int argc, char** argv)
         return false;
     }
 
-    if (luaL_loadbufferx(_state, reinterpret_cast<const char*>(chunkBytes.data()),
-                         chunkBytes.size(), scriptPath, nullptr)
-        != LUA_OK) {
+    if (luaL_loadbufferx(_state, reinterpret_cast<const char*>(chunkBytes.data()), chunkBytes.size(), scriptPath,
+                         nullptr) != LUA_OK) {
         const char* message = lua_tostring(_state, -1);
         mstd::fprintf(stderr, "Lua load error: %s\n", message ? message : "(unknown)");
         lua_pop(_state, 1);

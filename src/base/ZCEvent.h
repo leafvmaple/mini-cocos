@@ -24,9 +24,7 @@ public:
     const Vec2& getLocation() const noexcept { return _location; }
     const Vec2& getPreviousLocation() const noexcept { return _previousLocation; }
     const Vec2& getStartLocation() const noexcept { return _startLocation; }
-    Vec2 getDelta() const noexcept {
-        return {_location.x - _previousLocation.x, _location.y - _previousLocation.y};
-    }
+    Vec2 getDelta() const noexcept { return {_location.x - _previousLocation.x, _location.y - _previousLocation.y}; }
 
 private:
     int _id{};
@@ -72,8 +70,8 @@ private:
 class EventKeyboard : public Event {
 public:
     EventKeyboard(int keyCode, int scanCode, int modifiers, bool pressed, bool repeated)
-        : Event(Type::Keyboard), _keyCode(keyCode), _scanCode(scanCode), _modifiers(modifiers),
-          _pressed(pressed), _repeated(repeated) {}
+        : Event(Type::Keyboard), _keyCode(keyCode), _scanCode(scanCode), _modifiers(modifiers), _pressed(pressed),
+          _repeated(repeated) {}
 
     int getKeyCode() const noexcept { return _keyCode; }
     int getScanCode() const noexcept { return _scanCode; }
@@ -110,8 +108,7 @@ public:
         BUTTON_8 = 7,
     };
 
-    explicit EventMouse(MouseEventType mouseEventType)
-        : Event(Type::Mouse), _mouseEventType(mouseEventType) {}
+    explicit EventMouse(MouseEventType mouseEventType) : Event(Type::Mouse), _mouseEventType(mouseEventType) {}
 
     void setMouseButton(MouseButton mouseButton) { _mouseButton = mouseButton; }
     void setModifiers(int modifiers) { _modifiers = modifiers; }

@@ -69,8 +69,7 @@ extern void (*glDrawArrays)(GLenum, GLint, GLsizei);
 extern void (*glGenTextures)(GLsizei, GLuint*);
 extern void (*glBindTexture)(GLenum, GLuint);
 extern void (*glTexImage2D)(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void*);
-extern void (*glTexSubImage2D)(GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLenum,
-                               const void*);
+extern void (*glTexSubImage2D)(GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, const void*);
 extern void (*glPixelStorei)(GLenum, GLint);
 extern void (*glTexParameteri)(GLenum, GLenum, GLint);
 extern void (*glActiveTexture)(GLenum);

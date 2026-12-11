@@ -154,8 +154,7 @@ float FontAtlas::getHorizontalKerningForChars(char32_t first, char32_t second) c
     if (!_fontInfo) {
         return 0.f;
     }
-    const int raw = stbtt_GetCodepointKernAdvance(_fontInfo.get(), static_cast<int>(first),
-                                                  static_cast<int>(second));
+    const int raw = stbtt_GetCodepointKernAdvance(_fontInfo.get(), static_cast<int>(first), static_cast<int>(second));
     return static_cast<float>(raw) * _scale;
 }
 
@@ -169,16 +168,14 @@ bool FontAtlas::prepareLetterDefinition(char32_t utf32Char, LetterDefinition& ou
 
     int advance = 0;
     int leftSideBearing = 0;
-    stbtt_GetCodepointHMetrics(_fontInfo.get(), static_cast<int>(utf32Char), &advance,
-                               &leftSideBearing);
+    stbtt_GetCodepointHMetrics(_fontInfo.get(), static_cast<int>(utf32Char), &advance, &leftSideBearing);
     def.xAdvance = advance;
 
     int x0 = 0;
     int y0 = 0;
     int x1 = 0;
     int y1 = 0;
-    stbtt_GetCodepointBitmapBox(_fontInfo.get(), static_cast<int>(utf32Char), _scale, _scale, &x0,
-                                &y0, &x1, &y1);
+    stbtt_GetCodepointBitmapBox(_fontInfo.get(), static_cast<int>(utf32Char), _scale, _scale, &x0, &y0, &x1, &y1);
     const int bitmapW = x1 - x0;
     const int bitmapH = y1 - y0;
     def.width = static_cast<float>(bitmapW);
@@ -196,14 +193,13 @@ bool FontAtlas::prepareLetterDefinition(char32_t utf32Char, LetterDefinition& ou
 
     AtlasPage& page = _atlasPages[static_cast<mstd::size_t>(pageIndex)];
     mstd::vector<unsigned char> alpha(static_cast<mstd::size_t>(bitmapW * bitmapH));
-    stbtt_MakeCodepointBitmap(_fontInfo.get(), alpha.data(), bitmapW, bitmapH, bitmapW, _scale,
-                              _scale, static_cast<int>(utf32Char));
+    stbtt_MakeCodepointBitmap(_fontInfo.get(), alpha.data(), bitmapW, bitmapH, bitmapW, _scale, _scale,
+                              static_cast<int>(utf32Char));
 
     for (int y = 0; y < bitmapH; ++y) {
         for (int x = 0; x < bitmapW; ++x) {
             const mstd::size_t srcIndex = static_cast<mstd::size_t>(y * bitmapW + x);
-            const mstd::size_t dstIndex =
-                static_cast<mstd::size_t>((atlasY + y) * _atlasWidth + (atlasX + x));
+            const mstd::size_t dstIndex = static_cast<mstd::size_t>((atlasY + y) * _atlasWidth + (atlasX + x));
             page.pixels[dstIndex] = alpha[srcIndex];
         }
     }
@@ -218,8 +214,7 @@ bool FontAtlas::prepareLetterDefinition(char32_t utf32Char, LetterDefinition& ou
     return true;
 }
 
-bool FontAtlas::allocGlyphRect(int glyphWidth, int glyphHeight, int& outPageIndex, int& outPixelX,
-                               int& outPixelY) {
+bool FontAtlas::allocGlyphRect(int glyphWidth, int glyphHeight, int& outPageIndex, int& outPixelX, int& outPixelY) {
     const int paddedWidth = glyphWidth + kAtlasPadding * 2;
     const int paddedHeight = glyphHeight + kAtlasPadding * 2;
     assert(paddedWidth <= _atlasWidth && paddedHeight <= _atlasHeight);
@@ -376,8 +371,7 @@ bool FontAtlas::updatePageRegion(AtlasPage& page) {
     }
 
     TextureUploadData data;
-    data.pixels = page.pixels.data() +
-                  static_cast<mstd::size_t>(page.dirtyMinY * _atlasWidth + page.dirtyMinX);
+    data.pixels = page.pixels.data() + static_cast<mstd::size_t>(page.dirtyMinY * _atlasWidth + page.dirtyMinX);
     data.rowPitchBytes = _atlasWidth;
     data.origin = TextureDataOrigin::TopLeft;
     device->updateTextureRegion(page.texture, page.dirtyMinX, page.dirtyMinY, rectW, rectH, data);

@@ -5,8 +5,7 @@
 namespace zocos {
 
 Animation::Animation(const mstd::vector<Rect>& frames, float delayPerFrame)
-    : _frames(frames), _delayPerFrame(mstd::max(0.f, delayPerFrame)) {
-}
+    : _frames(frames), _delayPerFrame(mstd::max(0.f, delayPerFrame)) {}
 
 Animation* Animation::create(const mstd::vector<Rect>& frames, float delayPerFrame) {
     if (frames.empty()) {

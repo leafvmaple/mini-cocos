@@ -53,14 +53,12 @@ void Widget::registerInputListener() {
     }
 
     listener->setSwallowTouches(true);
-    listener->onTouchBegan =
-        [this](Touch& touch, EventTouch&) { return handleTouchBegan(touch); };
+    listener->onTouchBegan = [this](Touch& touch, EventTouch&) { return handleTouchBegan(touch); };
     listener->onTouchMoved = [this](Touch& touch, EventTouch&) { handleTouchMoved(touch); };
     listener->onTouchEnded = [this](Touch& touch, EventTouch&) { handleTouchEnded(touch); };
     listener->onTouchCancelled = [this](Touch&, EventTouch&) { handleTouchCancelled(); };
 
-    _listenerId = Director::getInstance().getEventDispatcher().addEventListenerWithNodePriority(
-        listener, this);
+    _listenerId = Director::getInstance().getEventDispatcher().addEventListenerWithNodePriority(listener, this);
 }
 
 void Widget::unregisterInputListener() {

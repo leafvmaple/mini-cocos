@@ -18,8 +18,7 @@ int main(int argc, char** argv) {
     wchar_t modulePath[32768];
     const DWORD length = GetModuleFileNameW(nullptr, modulePath, 32768);
     if (length && length < 32768) {
-        const int bytes =
-            WideCharToMultiByte(CP_UTF8, 0, modulePath, length, nullptr, 0, nullptr, nullptr);
+        const int bytes = WideCharToMultiByte(CP_UTF8, 0, modulePath, length, nullptr, 0, nullptr, nullptr);
         mstd::string path;
         path.resize(bytes);
         WideCharToMultiByte(CP_UTF8, 0, modulePath, length, path.data(), bytes, nullptr, nullptr);
@@ -38,8 +37,7 @@ int main(int argc, char** argv) {
         } else if (mstd::strcmp(argv[i], "--snapshot") == 0 && i + 1 < argc) {
             snapshotPath = argv[++i];
         } else {
-            mstd::fprintf(
-                stderr, "Usage: zocos_demo [--frames N] [--self-test] [--snapshot software.ppm]\n");
+            mstd::fprintf(stderr, "Usage: zocos_demo [--frames N] [--self-test] [--snapshot software.ppm]\n");
             return 64;
         }
     }
@@ -64,18 +62,16 @@ int main(int argc, char** argv) {
     moving->setScale(3.f);
     moving->setOpacity(0.65f);
     scene->addChild(moving);
-    auto* title = Label::createWithTTF(director, "Software pixels / shared engine scene",
-                                       "fonts/NotoSans-Regular.ttf", 26);
+    auto* title =
+        Label::createWithTTF(director, "Software pixels / shared engine scene", "fonts/NotoSans-Regular.ttf", 26);
     if (!title) {
-        mstd::fprintf(stderr,
-                      "Demo: failed to load fonts/NotoSans-Regular.ttf next to executable\n");
+        mstd::fprintf(stderr, "Demo: failed to load fonts/NotoSans-Regular.ttf next to executable\n");
         director.shutdown();
         return 2;
     }
     title->setPosition(400, 550);
     scene->addChild(title);
-    auto* status =
-        Label::createWithTTF(director, "Click to pause rotation", "fonts/NotoSans-Regular.ttf", 22);
+    auto* status = Label::createWithTTF(director, "Click to pause rotation", "fonts/NotoSans-Regular.ttf", 22);
     status->setPosition(400, 100);
     scene->addChild(status);
     auto* button = ui::Button::create(director, "Pause / Resume");
@@ -110,8 +106,7 @@ int main(int argc, char** argv) {
         }
 #if defined(ZOCOS_DEMO_SOFTWARE)
         if (selfTest && frames == 30) {
-            const auto buffer =
-                static_cast<SoftwareRenderDevice*>(director.getRenderDevice())->getOutputBuffer();
+            const auto buffer = static_cast<SoftwareRenderDevice*>(director.getRenderDevice())->getOutputBuffer();
             const auto* center = buffer.pixels + 280 * buffer.rowPitchBytes + 400 * 4;
             if (center[0] == 31 && center[1] == 31 && center[2] == 38)
                 ++failures;
@@ -119,8 +114,8 @@ int main(int argc, char** argv) {
         if (snapshotPath && frames == 30) {
             auto* device = static_cast<SoftwareRenderDevice*>(director.getRenderDevice());
             const auto buffer = device->getOutputBuffer();
-            mstd::string ppm = "P6\n" + mstd::to_string(buffer.width) + " " +
-                               mstd::to_string(buffer.height) + "\n255\n";
+            mstd::string ppm =
+                "P6\n" + mstd::to_string(buffer.width) + " " + mstd::to_string(buffer.height) + "\n255\n";
             for (int y = 0; y < buffer.height; ++y) {
                 const auto* row = buffer.pixels + y * buffer.rowPitchBytes;
                 for (int x = 0; x < buffer.width; ++x)
@@ -143,8 +138,7 @@ int main(int argc, char** argv) {
     if (selfTest) {
         if (frames < 40)
             ++failures;
-        mstd::fprintf(stdout, "Demo: button pause/resume self-test %s\n",
-                      failures ? "FAILED" : "passed");
+        mstd::fprintf(stdout, "Demo: button pause/resume self-test %s\n", failures ? "FAILED" : "passed");
     }
     return Ref::getLiveCount() == 0 && !failures ? 0 : 3;
 }

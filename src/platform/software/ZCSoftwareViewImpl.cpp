@@ -34,8 +34,8 @@ void SoftwareViewImpl::present(const PixelBuffer& buffer) {
     RECT client{};
     GetClientRect(window, &client);
     const HDC dc = GetDC(window);
-    StretchDIBits(dc, 0, 0, client.right, client.bottom, 0, 0, buffer.width, buffer.height,
-                  _displayPixels.data(), &info, DIB_RGB_COLORS, SRCCOPY);
+    StretchDIBits(dc, 0, 0, client.right, client.bottom, 0, 0, buffer.width, buffer.height, _displayPixels.data(),
+                  &info, DIB_RGB_COLORS, SRCCOPY);
     ReleaseDC(window, dc);
 }
 
@@ -233,8 +233,7 @@ void SoftwareViewImpl::onScroll(double offsetX, double offsetY) {
     toEnginePoint(x, y, px, py);
 
     if (_delegate) {
-        _delegate->onViewMouseScrollEvent(static_cast<float>(offsetX), static_cast<float>(offsetY),
-                                          px, py);
+        _delegate->onViewMouseScrollEvent(static_cast<float>(offsetX), static_cast<float>(offsetY), px, py);
     }
 }
 
@@ -243,16 +242,14 @@ void SoftwareViewImpl::toEnginePoint(double x, double y, float& outX, float& out
     int windowHeight = 0;
     glfwGetWindowSize(_window, &windowWidth, &windowHeight);
 
-    if (windowWidth <= 0 || windowHeight <= 0 || _framebufferWidth <= 0 ||
-        _framebufferHeight <= 0) {
+    if (windowWidth <= 0 || windowHeight <= 0 || _framebufferWidth <= 0 || _framebufferHeight <= 0) {
         outX = static_cast<float>(x);
         outY = static_cast<float>(y);
         return;
     }
 
     const double scaleX = static_cast<double>(_framebufferWidth) / static_cast<double>(windowWidth);
-    const double scaleY =
-        static_cast<double>(_framebufferHeight) / static_cast<double>(windowHeight);
+    const double scaleY = static_cast<double>(_framebufferHeight) / static_cast<double>(windowHeight);
     outX = static_cast<float>(x * scaleX);
     outY = static_cast<float>((static_cast<double>(windowHeight) - y) * scaleY);
 }

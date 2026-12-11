@@ -31,8 +31,7 @@ struct LetterDefinition {
 
 class FontAtlas : public Ref {
 public:
-    [[nodiscard]] static FontAtlas* create(Director& director, const mstd::string& fontPath,
-                             float fontSize = 24.f);
+    [[nodiscard]] static FontAtlas* create(Director& director, const mstd::string& fontPath, float fontSize = 24.f);
 
     ~FontAtlas() override;
 
@@ -88,8 +87,7 @@ private:
     };
 
     bool prepareLetterDefinition(char32_t utf32Char, LetterDefinition& outDef);
-    bool allocGlyphRect(int glyphWidth, int glyphHeight, int& outPageIndex, int& outPixelX,
-                        int& outPixelY);
+    bool allocGlyphRect(int glyphWidth, int glyphHeight, int& outPageIndex, int& outPixelX, int& outPixelY);
     int addNewPage();
     bool resetAtlasPages();
     bool commitDirtyPages();

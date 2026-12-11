@@ -17,8 +17,8 @@ EventListenerMouse* EventListenerMouse::create() {
 bool EventListenerMouse::init() { return true; }
 
 bool EventListenerMouse::hasCallbacks() const {
-    return static_cast<bool>(onMouseDown) || static_cast<bool>(onMouseUp) ||
-           static_cast<bool>(onMouseMove) || static_cast<bool>(onMouseScroll);
+    return static_cast<bool>(onMouseDown) || static_cast<bool>(onMouseUp) || static_cast<bool>(onMouseMove) ||
+           static_cast<bool>(onMouseScroll);
 }
 
 bool EventListenerMouse::dispatchEvent(Event& event) {

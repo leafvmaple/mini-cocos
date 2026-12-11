@@ -94,8 +94,7 @@ RenderDeviceGL::~RenderDeviceGL() {
     }
 }
 
-void RenderDeviceGL::beginFrame(const Mat4& projection, int framebufferWidth,
-                                int framebufferHeight) {
+void RenderDeviceGL::beginFrame(const Mat4& projection, int framebufferWidth, int framebufferHeight) {
     _projection = projection;
     _framebufferWidth = framebufferWidth;
     _framebufferHeight = framebufferHeight;
@@ -142,9 +141,8 @@ TextureHandle RenderDeviceGL::createTexture(const TextureCreateInfo& createInfo)
     }
 
     const int tightRowPitch = createInfo.width * bytesPerPixel;
-    const int srcRowPitch = createInfo.initialData.rowPitchBytes > 0
-                                ? createInfo.initialData.rowPitchBytes
-                                : tightRowPitch;
+    const int srcRowPitch =
+        createInfo.initialData.rowPitchBytes > 0 ? createInfo.initialData.rowPitchBytes : tightRowPitch;
     if (srcRowPitch < tightRowPitch) {
         return {};
     }
@@ -161,8 +159,7 @@ TextureHandle RenderDeviceGL::createTexture(const TextureCreateInfo& createInfo)
                 srcY = (createInfo.height - 1) - dstY;
             }
 
-            const auto* src =
-                createInfo.initialData.pixels + static_cast<size_t>(srcY) * srcRowPitch;
+            const auto* src = createInfo.initialData.pixels + static_cast<size_t>(srcY) * srcRowPitch;
             auto* dst = staging.data() + static_cast<size_t>(dstY) * tightRowPitch;
             mstd::memcpy(dst, src, static_cast<mstd::size_t>(tightRowPitch));
         }
@@ -185,8 +182,8 @@ TextureHandle RenderDeviceGL::createTexture(const TextureCreateInfo& createInfo)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_RED);
     }
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, glInternalFormat, createInfo.width, createInfo.height, 0,
-                 glUploadFormat, GL_UNSIGNED_BYTE, uploadPixels);
+    glTexImage2D(GL_TEXTURE_2D, 0, glInternalFormat, createInfo.width, createInfo.height, 0, glUploadFormat,
+                 GL_UNSIGNED_BYTE, uploadPixels);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 
     TextureHandle handle;
@@ -250,8 +247,7 @@ void RenderDeviceGL::updateTextureRegion(TextureHandle texture, int x, int y, in
 
     glBindTexture(GL_TEXTURE_2D, rec.id);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, x, glY, width, height, rec.uploadFormat, GL_UNSIGNED_BYTE,
-                    packed.data());
+    glTexSubImage2D(GL_TEXTURE_2D, 0, x, glY, width, height, rec.uploadFormat, GL_UNSIGNED_BYTE, packed.data());
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 }
 
@@ -316,22 +312,18 @@ void RenderDeviceGL::drawQuads(const RenderCommand& command) {
         return;
     }
 
-    const GLuint texId =
-        command.texture.isValid() ? getTextureId(command.texture) : ensureWhiteTexture();
+    const GLuint texId = command.texture.isValid() ? getTextureId(command.texture) : ensureWhiteTexture();
     if (!texId) {
         return;
     }
 
-    const GLint firstVertex =
-        appendVertices(command.vertices.data(), command.vertices.size(), command.opacity);
-    _pendingDraws.push_back(GLPendingDraw{texId, firstVertex,
-                                          static_cast<GLsizei>(command.vertices.size()),
-                                          _projection * command.world, command.blendMode,
-                                          command.hasScissor, command.scissor});
+    const GLint firstVertex = appendVertices(command.vertices.data(), command.vertices.size(), command.opacity);
+    _pendingDraws.push_back(GLPendingDraw{texId, firstVertex, static_cast<GLsizei>(command.vertices.size()),
+                                          _projection * command.world, command.blendMode, command.hasScissor,
+                                          command.scissor});
 }
 
-GLint RenderDeviceGL::appendVertices(const QuadVertex* vertices, mstd::size_t vertexCount,
-                                     float opacity) {
+GLint RenderDeviceGL::appendVertices(const QuadVertex* vertices, mstd::size_t vertexCount, float opacity) {
     const GLint firstVertex = static_cast<GLint>(_pendingVertices.size());
     const float intensity = opacity < 0.f ? 0.f : (opacity > 1.f ? 1.f : opacity);
 
@@ -363,14 +355,12 @@ void RenderDeviceGL::flushDrawCommands() {
     // and MVP and issues a draw from its vertex offset.
     glBindVertexArray(_spriteVao);
     glBindBuffer(GL_ARRAY_BUFFER, _spriteVbo);
-    glBufferData(GL_ARRAY_BUFFER,
-                 static_cast<GLsizeiptr>(_pendingVertices.size() * sizeof(QuadVertex)),
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(_pendingVertices.size() * sizeof(QuadVertex)),
                  _pendingVertices.data(), GL_STATIC_DRAW);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(QuadVertex), reinterpret_cast<void*>(0));
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(QuadVertex),
-                          reinterpret_cast<void*>(sizeof(Vec2)));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(QuadVertex), reinterpret_cast<void*>(sizeof(Vec2)));
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(QuadVertex),
                           reinterpret_cast<void*>(sizeof(Vec2) * 2));
@@ -416,14 +406,13 @@ void RenderDeviceGL::flushDrawCommands() {
             const mstd::int64_t x1 = mstd::min<mstd::int64_t>(
                 _framebufferWidth, static_cast<mstd::int64_t>(draw.scissor.x) + draw.scissor.width);
             const mstd::int64_t y1 = mstd::min<mstd::int64_t>(
-                _framebufferHeight,
-                static_cast<mstd::int64_t>(draw.scissor.y) + draw.scissor.height);
+                _framebufferHeight, static_cast<mstd::int64_t>(draw.scissor.y) + draw.scissor.height);
             if (x1 <= x0 || y1 <= y0) {
                 continue;
             }
             glEnable(GL_SCISSOR_TEST);
-            glScissor(static_cast<GLint>(x0), static_cast<GLint>(y0),
-                      static_cast<GLsizei>(x1 - x0), static_cast<GLsizei>(y1 - y0));
+            glScissor(static_cast<GLint>(x0), static_cast<GLint>(y0), static_cast<GLsizei>(x1 - x0),
+                      static_cast<GLsizei>(y1 - y0));
         } else {
             glDisable(GL_SCISSOR_TEST);
         }

@@ -4,8 +4,7 @@
 
 namespace zocos {
 
-AutoreleasePool::AutoreleasePool(mstd::string name)
-    : AutoreleasePool(mstd::move(name), true) {}
+AutoreleasePool::AutoreleasePool(mstd::string name) : AutoreleasePool(mstd::move(name), true) {}
 
 AutoreleasePool::AutoreleasePool(mstd::string name, bool managedByPoolManager)
     : _name(mstd::move(name)), _managedByPoolManager(managedByPoolManager) {
@@ -41,9 +40,7 @@ PoolManager& PoolManager::getInstance() {
     return instance;
 }
 
-PoolManager::PoolManager() : _rootPool("root autorelease pool", false) {
-    _poolStack.push_back(&_rootPool);
-}
+PoolManager::PoolManager() : _rootPool("root autorelease pool", false) { _poolStack.push_back(&_rootPool); }
 
 PoolManager::~PoolManager() {
     while (_poolStack.size() > 1) {
@@ -59,9 +56,7 @@ AutoreleasePool* PoolManager::getCurrentPool() const {
     return _poolStack.back();
 }
 
-void PoolManager::clearRootPool() {
-    _rootPool.clear();
-}
+void PoolManager::clearRootPool() { _rootPool.clear(); }
 
 void PoolManager::push(AutoreleasePool* pool) {
     if (!pool) {

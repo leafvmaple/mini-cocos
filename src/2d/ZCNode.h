@@ -115,10 +115,9 @@ public:
 
     void scheduleUpdate(int priority = 0);
     void unscheduleUpdate();
-    void schedule(const mstd::string& key, ScheduleCallback callback, float interval = 0.f,
-                  int repeat = RepeatForever, float delay = 0.f, int priority = 0);
-    void scheduleOnce(const mstd::string& key, ScheduleCallback callback, float delay = 0.f,
-                      int priority = 0);
+    void schedule(const mstd::string& key, ScheduleCallback callback, float interval = 0.f, int repeat = RepeatForever,
+                  float delay = 0.f, int priority = 0);
+    void scheduleOnce(const mstd::string& key, ScheduleCallback callback, float delay = 0.f, int priority = 0);
     void unschedule(const mstd::string& key);
     void unscheduleAllCallbacks();
 
@@ -148,8 +147,7 @@ public:
     Node* getParent() const noexcept { return _parent; }
     [[nodiscard]] const Mat4& getNodeToParentTransform() const {
         if (_transformDirty) {
-            _localMatrix =
-                zcNodeLocalMatrix(_position, _scale, _rotation, _anchorPoint, _contentSize);
+            _localMatrix = zcNodeLocalMatrix(_position, _scale, _rotation, _anchorPoint, _contentSize);
             _transformDirty = false;
         }
         return _localMatrix;

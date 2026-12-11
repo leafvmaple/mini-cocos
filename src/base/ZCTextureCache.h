@@ -11,10 +11,8 @@ class Director;
 
 class TextureCache {
 public:
-    bool acquireFromFile(Director& director, const char* path, TextureHandle& outTexture,
-                         Size& outPixelSize);
-    bool acquireCheckerboard(Director& director, int size, TextureHandle& outTexture,
-                             Size& outPixelSize);
+    bool acquireFromFile(Director& director, const char* path, TextureHandle& outTexture, Size& outPixelSize);
+    bool acquireCheckerboard(Director& director, int size, TextureHandle& outTexture, Size& outPixelSize);
 
     void release(Director& director, TextureHandle texture);
     void removeUnusedTextures(Director& director);
@@ -30,9 +28,8 @@ private:
     };
 
     bool uploadFromPixels(Director& director, const mstd::string& key, int width, int height,
-                          const unsigned char* pixels, int rowPitchBytes,
-                          TextureDataOrigin origin, TextureHandle& outTexture,
-                          Size& outPixelSize);
+                          const unsigned char* pixels, int rowPitchBytes, TextureDataOrigin origin,
+                          TextureHandle& outTexture, Size& outPixelSize);
 
     Entry* findEntryByTexture(TextureHandle texture);
 

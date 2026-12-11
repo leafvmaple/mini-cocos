@@ -36,8 +36,7 @@ bool TextureCache::acquireFromFile(Director& director, const char* path, Texture
     int height = 0;
     int channels = 0;
     mstd::vector<unsigned char> encodedBytes;
-    if (!FileUtils::getInstance().getDataFromFile(resolvedPath, encodedBytes) ||
-        encodedBytes.empty()) {
+    if (!FileUtils::getInstance().getDataFromFile(resolvedPath, encodedBytes) || encodedBytes.empty()) {
         mstd::fprintf(stderr, "readBinaryFile failed: %s\n", path);
         return false;
     }
@@ -47,21 +46,20 @@ bool TextureCache::acquireFromFile(Director& director, const char* path, Texture
         return false;
     }
 
-    unsigned char* data = stbi_load_from_memory(
-        encodedBytes.data(), static_cast<int>(encodedBytes.size()), &width, &height, &channels, 4);
+    unsigned char* data = stbi_load_from_memory(encodedBytes.data(), static_cast<int>(encodedBytes.size()), &width,
+                                                &height, &channels, 4);
     if (!data) {
         mstd::fprintf(stderr, "stbi_load_from_memory failed: %s\n", path);
         return false;
     }
 
-    const bool ok = uploadFromPixels(director, key, width, height, data, width * 4,
-                                     TextureDataOrigin::TopLeft, outTexture, outPixelSize);
+    const bool ok = uploadFromPixels(director, key, width, height, data, width * 4, TextureDataOrigin::TopLeft,
+                                     outTexture, outPixelSize);
     stbi_image_free(data);
     return ok;
 }
 
-bool TextureCache::acquireCheckerboard(Director& director, int size, TextureHandle& outTexture,
-                                       Size& outPixelSize) {
+bool TextureCache::acquireCheckerboard(Director& director, int size, TextureHandle& outTexture, Size& outPixelSize) {
     const int dimension = size > 0 ? size : 64;
     const mstd::string key = "builtin://checkerboard/" + mstd::to_string(dimension);
 
@@ -156,9 +154,8 @@ void TextureCache::removeAllTextures(Director& director) {
 }
 
 bool TextureCache::uploadFromPixels(Director& director, const mstd::string& key, int width, int height,
-                                    const unsigned char* pixels, int rowPitchBytes,
-                                    TextureDataOrigin origin, TextureHandle& outTexture,
-                                    Size& outPixelSize) {
+                                    const unsigned char* pixels, int rowPitchBytes, TextureDataOrigin origin,
+                                    TextureHandle& outTexture, Size& outPixelSize) {
     auto* device = director.getRenderDevice();
     if (!device) {
         mstd::fprintf(stderr, "Render device is not ready.\n");

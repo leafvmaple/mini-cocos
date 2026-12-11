@@ -63,9 +63,7 @@ private:
         AfterNode = 2,
     };
 
-    static constexpr mstd::size_t toBucketIndex(BucketIndex index) noexcept {
-        return static_cast<mstd::size_t>(index);
-    }
+    static constexpr mstd::size_t toBucketIndex(BucketIndex index) noexcept { return static_cast<mstd::size_t>(index); }
 
     struct EventListenerVector {
         mstd::array<ListenerBucket, 3> buckets;

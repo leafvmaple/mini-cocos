@@ -28,8 +28,7 @@ public:
     }
     void resetClippingRegionToContentSize() noexcept { _hasCustomClippingRegion = false; }
     [[nodiscard]] Rect getClippingRegion() const noexcept {
-        return _hasCustomClippingRegion ? _clippingRegion
-                                        : Rect{0.f, 0.f, _contentSize.width, _contentSize.height};
+        return _hasCustomClippingRegion ? _clippingRegion : Rect{0.f, 0.f, _contentSize.width, _contentSize.height};
     }
 
     void setClippingEnabled(bool enabled) noexcept { _clippingEnabled = enabled; }

@@ -22,12 +22,8 @@ struct TextureHandle {
     mstd::uint32_t value{};
 
     [[nodiscard]] constexpr bool isValid() const noexcept { return value != 0; }
-    constexpr bool operator==(const TextureHandle& other) const noexcept {
-        return value == other.value;
-    }
-    constexpr bool operator!=(const TextureHandle& other) const noexcept {
-        return !(*this == other);
-    }
+    constexpr bool operator==(const TextureHandle& other) const noexcept { return value == other.value; }
+    constexpr bool operator!=(const TextureHandle& other) const noexcept { return !(*this == other); }
 };
 
 enum class BlendMode : mstd::uint8_t {
@@ -51,13 +47,11 @@ struct Color4B {
     constexpr bool operator!=(const Color4B& other) const noexcept { return !(*this == other); }
 };
 
-[[nodiscard]] inline constexpr mstd::uint8_t modulateChannel(mstd::uint8_t a,
-                                                             mstd::uint8_t b) noexcept {
+[[nodiscard]] inline constexpr mstd::uint8_t modulateChannel(mstd::uint8_t a, mstd::uint8_t b) noexcept {
     return static_cast<mstd::uint8_t>((static_cast<unsigned int>(a) * b + 127u) / 255u);
 }
 
-[[nodiscard]] inline constexpr Color4B modulateColorRGB(const Color4B& a,
-                                                        const Color4B& b) noexcept {
+[[nodiscard]] inline constexpr Color4B modulateColorRGB(const Color4B& a, const Color4B& b) noexcept {
     return {modulateChannel(a.r, b.r), modulateChannel(a.g, b.g), modulateChannel(a.b, b.b), a.a};
 }
 
@@ -100,11 +94,9 @@ struct RenderCommand {
     ScissorRect scissor{};
 };
 
-[[nodiscard]] inline constexpr RenderSortKey
-makeRenderSortKey(RenderLayer layer, mstd::uint16_t globalZOrder,
-                  mstd::uint32_t material = 0) noexcept {
-    return (static_cast<RenderSortKey>(layer) << 48) |
-           (static_cast<RenderSortKey>(globalZOrder) << 32) |
+[[nodiscard]] inline constexpr RenderSortKey makeRenderSortKey(RenderLayer layer, mstd::uint16_t globalZOrder,
+                                                               mstd::uint32_t material = 0) noexcept {
+    return (static_cast<RenderSortKey>(layer) << 48) | (static_cast<RenderSortKey>(globalZOrder) << 32) |
            static_cast<RenderSortKey>(material);
 }
 

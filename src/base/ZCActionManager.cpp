@@ -40,8 +40,7 @@ void ActionManager::removeActionByTag(int tag, Node* target) {
     }
 
     if (Entry* match = findFirstEntry([tag, target](const Entry& entry) {
-            return !entry.removed && entry.target == target && entry.action &&
-                   entry.action->getTag() == tag;
+            return !entry.removed && entry.target == target && entry.action && entry.action->getTag() == tag;
         })) {
         match->removed = true;
     }
@@ -57,8 +56,7 @@ void ActionManager::removeAllActionsByTag(int tag, Node* target) {
     }
 
     forEachEntry([tag, target](Entry& entry) {
-        if (!entry.removed && entry.target == target && entry.action &&
-            entry.action->getTag() == tag) {
+        if (!entry.removed && entry.target == target && entry.action && entry.action->getTag() == tag) {
             entry.removed = true;
         }
     });
@@ -94,8 +92,7 @@ Action* ActionManager::getActionByTag(int tag, const Node* target) const {
     }
 
     const Entry* match = findFirstEntry([tag, target](const Entry& entry) {
-        return !entry.removed && entry.target == target && entry.action &&
-               entry.action->getTag() == tag;
+        return !entry.removed && entry.target == target && entry.action && entry.action->getTag() == tag;
     });
     return match ? match->action.get() : nullptr;
 }
@@ -114,16 +111,14 @@ mstd::size_t ActionManager::getNumberOfRunningActionsInTarget(const Node* target
     return count;
 }
 
-mstd::size_t ActionManager::getNumberOfRunningActionsInTargetByTag(const Node* target,
-                                                                    int tag) const {
+mstd::size_t ActionManager::getNumberOfRunningActionsInTargetByTag(const Node* target, int tag) const {
     if (!target || tag == Action::InvalidTag) {
         return 0;
     }
 
     mstd::size_t count = 0;
     forEachEntry([target, tag, &count](const Entry& entry) {
-        if (!entry.removed && entry.target == target && entry.action &&
-            entry.action->getTag() == tag) {
+        if (!entry.removed && entry.target == target && entry.action && entry.action->getTag() == tag) {
             ++count;
         }
     });

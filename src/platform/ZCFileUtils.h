@@ -48,10 +48,8 @@ public:
 protected:
     FileUtils();
 
-    virtual bool readBinaryFileImpl(const mstd::string& path,
-                                    mstd::vector<unsigned char>& outData) const = 0;
-    virtual bool writeBinaryFileImpl(const mstd::string& path, const unsigned char* data,
-                                     mstd::size_t size) const = 0;
+    virtual bool readBinaryFileImpl(const mstd::string& path, mstd::vector<unsigned char>& outData) const = 0;
+    virtual bool writeBinaryFileImpl(const mstd::string& path, const unsigned char* data, mstd::size_t size) const = 0;
     virtual mstd::string parentPathImpl(const mstd::string& path) const = 0;
     virtual bool isAbsolutePathImpl(const mstd::string& path) const = 0;
     virtual bool isFileExistImpl(const mstd::string& path) const = 0;
@@ -63,8 +61,7 @@ protected:
     virtual bool removeFileImpl(const mstd::string& path) const = 0;
     virtual bool renameFileImpl(const mstd::string& oldPath, const mstd::string& newPath) const = 0;
     virtual mstd::string normalizePathImpl(const mstd::string& path) const = 0;
-    virtual mstd::string joinPathImpl(const mstd::string& directory,
-                                     const mstd::string& filename) const = 0;
+    virtual mstd::string joinPathImpl(const mstd::string& directory, const mstd::string& filename) const = 0;
 
 private:
     mstd::vector<mstd::string> _searchPaths;

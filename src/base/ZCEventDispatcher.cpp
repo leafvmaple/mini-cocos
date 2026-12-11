@@ -22,27 +22,24 @@ int EventDispatcher::getListenerID(Event::Type type) {
     return -1;
 }
 
-EventDispatcher::ListenerHandle
-EventDispatcher::addEventListenerWithNodePriority(EventListener* listener, Node* node) {
+EventDispatcher::ListenerHandle EventDispatcher::addEventListenerWithNodePriority(EventListener* listener, Node* node) {
     if (!listener || !node || !listener->hasCallbacks()) {
         return 0;
     }
 
     const ListenerHandle handle = _nextListenerHandle++;
-    addEventListenerInternal(
-        {handle, node, RefPtr<EventListener>(listener), /*priority=*/0, /*removed=*/false});
+    addEventListenerInternal({handle, node, RefPtr<EventListener>(listener), /*priority=*/0, /*removed=*/false});
     return handle;
 }
 
-EventDispatcher::ListenerHandle
-EventDispatcher::addEventListenerWithFixedPriority(EventListener* listener, int fixedPriority) {
+EventDispatcher::ListenerHandle EventDispatcher::addEventListenerWithFixedPriority(EventListener* listener,
+                                                                                   int fixedPriority) {
     if (!listener || fixedPriority == 0 || !listener->hasCallbacks()) {
         return 0;
     }
 
     const ListenerHandle handle = _nextListenerHandle++;
-    addEventListenerInternal(
-        {handle, nullptr, RefPtr<EventListener>(listener), fixedPriority, /*removed=*/false});
+    addEventListenerInternal({handle, nullptr, RefPtr<EventListener>(listener), fixedPriority, /*removed=*/false});
     return handle;
 }
 
@@ -259,8 +256,7 @@ mstd::size_t EventDispatcher::getListenerCount() const {
     for (const auto& [_, listeners] : _listenerMap) {
         for (const auto& bucket : listeners.buckets) {
             for (const auto& listener : bucket.entries) {
-                if (!listener.removed && listener.listener &&
-                    (listener.priority != 0 || listener.target)) {
+                if (!listener.removed && listener.listener && (listener.priority != 0 || listener.target)) {
                     ++count;
                 }
             }
@@ -329,9 +325,7 @@ void EventDispatcher::sortEventListeners(EventListenerVector& listeners) {
             return;
         }
         mstd::stable_sort(bucket.entries.begin(), bucket.entries.end(),
-                          [](const ListenerEntry& a, const ListenerEntry& b) {
-                              return a.priority < b.priority;
-                          });
+                          [](const ListenerEntry& a, const ListenerEntry& b) { return a.priority < b.priority; });
         bucket.dirty = false;
     };
 
@@ -386,8 +380,7 @@ void EventDispatcher::visitTarget(Node* node) {
     }
 }
 
-bool EventDispatcher::dispatchEventToListeners(EventListenerVector& listeners,
-                                               const ListenerEvent& onEvent) {
+bool EventDispatcher::dispatchEventToListeners(EventListenerVector& listeners, const ListenerEvent& onEvent) {
     auto dispatchList = [&onEvent](ListenerVector& entries, bool nodePriority) {
         for (auto& listenerEntry : entries) {
             if (listenerEntry.removed || !listenerEntry.listener) {
@@ -395,8 +388,7 @@ bool EventDispatcher::dispatchEventToListeners(EventListenerVector& listeners,
             }
 
             if (nodePriority) {
-                if (!listenerEntry.target || !listenerEntry.target->isRunning() ||
-                    listenerEntry.target->isPaused()) {
+                if (!listenerEntry.target || !listenerEntry.target->isRunning() || listenerEntry.target->isPaused()) {
                     continue;
                 }
             }
@@ -413,8 +405,7 @@ bool EventDispatcher::dispatchEventToListeners(EventListenerVector& listeners,
         return false;
     };
 
-    return dispatchList(listeners.beforeNode().entries, false) ||
-           dispatchList(listeners.sceneGraph().entries, true) ||
+    return dispatchList(listeners.beforeNode().entries, false) || dispatchList(listeners.sceneGraph().entries, true) ||
            dispatchList(listeners.afterNode().entries, false);
 }
 

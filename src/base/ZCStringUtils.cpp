@@ -33,8 +33,7 @@ bool StringUtils::UTF8ToUTF32(const mstd::string& utf8, mstd::u32string& outUtf3
                 ++i;
                 continue;
             }
-            const char32_t cp =
-                (static_cast<char32_t>(c0 & 0x1FU) << 6) | static_cast<char32_t>(c1 & 0x3FU);
+            const char32_t cp = (static_cast<char32_t>(c0 & 0x1FU) << 6) | static_cast<char32_t>(c1 & 0x3FU);
             outUtf32.push_back(cp >= 0x80U ? cp : U'?');
             if (cp < 0x80U) {
                 ok = false;
@@ -55,8 +54,7 @@ bool StringUtils::UTF8ToUTF32(const mstd::string& utf8, mstd::u32string& outUtf3
                 ++i;
                 continue;
             }
-            const char32_t cp = (static_cast<char32_t>(c0 & 0x0FU) << 12) |
-                                (static_cast<char32_t>(c1 & 0x3FU) << 6) |
+            const char32_t cp = (static_cast<char32_t>(c0 & 0x0FU) << 12) | (static_cast<char32_t>(c1 & 0x3FU) << 6) |
                                 static_cast<char32_t>(c2 & 0x3FU);
             outUtf32.push_back(cp >= 0x800U ? cp : U'?');
             if (cp < 0x800U) {
@@ -79,10 +77,8 @@ bool StringUtils::UTF8ToUTF32(const mstd::string& utf8, mstd::u32string& outUtf3
                 ++i;
                 continue;
             }
-            const char32_t cp = (static_cast<char32_t>(c0 & 0x07U) << 18) |
-                                (static_cast<char32_t>(c1 & 0x3FU) << 12) |
-                                (static_cast<char32_t>(c2 & 0x3FU) << 6) |
-                                static_cast<char32_t>(c3 & 0x3FU);
+            const char32_t cp = (static_cast<char32_t>(c0 & 0x07U) << 18) | (static_cast<char32_t>(c1 & 0x3FU) << 12) |
+                                (static_cast<char32_t>(c2 & 0x3FU) << 6) | static_cast<char32_t>(c3 & 0x3FU);
             const bool inRange = (cp >= 0x10000U && cp <= 0x10FFFFU);
             outUtf32.push_back(inRange ? cp : U'?');
             if (!inRange) {

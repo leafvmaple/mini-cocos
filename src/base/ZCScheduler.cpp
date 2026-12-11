@@ -6,8 +6,8 @@
 
 namespace zocos {
 
-void Scheduler::schedule(Node* target, const mstd::string& key, Callback callback, float interval,
-                         int repeat, float delay, int priority) {
+void Scheduler::schedule(Node* target, const mstd::string& key, Callback callback, float interval, int repeat,
+                         float delay, int priority) {
     if (!target || key.empty() || !callback) {
         return;
     }
@@ -60,8 +60,7 @@ void Scheduler::schedule(Node* target, const mstd::string& key, Callback callbac
     }
 }
 
-void Scheduler::scheduleOnce(Node* target, const mstd::string& key, Callback callback, float delay,
-                             int priority) {
+void Scheduler::scheduleOnce(Node* target, const mstd::string& key, Callback callback, float delay, int priority) {
     schedule(target, key, mstd::move(callback), 0.f, 0, delay, priority);
 }
 
@@ -70,8 +69,7 @@ void Scheduler::unschedule(Node* target, const mstd::string& key) {
         return;
     }
 
-    cancelOrEraseMatching(
-        [target, &key](const Entry& entry) { return entry.target == target && entry.key == key; });
+    cancelOrEraseMatching([target, &key](const Entry& entry) { return entry.target == target && entry.key == key; });
 }
 
 void Scheduler::unscheduleAllForTarget(Node* target) {
@@ -159,8 +157,8 @@ void Scheduler::update(float dt) {
 
     _updating = true;
     for (auto& entry : _entries) {
-        if (entry.cancelled || entry.paused || !entry.callback || !entry.target ||
-            !entry.target->isRunning() || entry.target->isPaused()) {
+        if (entry.cancelled || entry.paused || !entry.callback || !entry.target || !entry.target->isRunning() ||
+            entry.target->isPaused()) {
             continue;
         }
 
@@ -198,10 +196,9 @@ void Scheduler::update(float dt) {
     }
     _updating = false;
 
-    _entries.erase(
-        mstd::remove_if(_entries.begin(), _entries.end(),
-                        [](const Entry& entry) { return entry.cancelled || !entry.target; }),
-        _entries.end());
+    _entries.erase(mstd::remove_if(_entries.begin(), _entries.end(),
+                                   [](const Entry& entry) { return entry.cancelled || !entry.target; }),
+                   _entries.end());
 
     mergePendingEntries();
     sortEntriesIfNeeded();

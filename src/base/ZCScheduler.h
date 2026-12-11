@@ -13,8 +13,7 @@ public:
 
     void schedule(Node* target, const mstd::string& key, Callback callback, float interval = 0.f,
                   int repeat = RepeatForever, float delay = 0.f, int priority = 0);
-    void scheduleOnce(Node* target, const mstd::string& key, Callback callback, float delay = 0.f,
-                      int priority = 0);
+    void scheduleOnce(Node* target, const mstd::string& key, Callback callback, float delay = 0.f, int priority = 0);
     void unschedule(Node* target, const mstd::string& key);
     void unscheduleAllForTarget(Node* target);
 
@@ -42,8 +41,7 @@ private:
         bool paused{};
     };
 
-    template <typename Fn>
-    void forEachEntry(Fn&& fn) {
+    template <typename Fn> void forEachEntry(Fn&& fn) {
         for (auto& entry : _entries) {
             fn(entry);
         }
@@ -52,8 +50,7 @@ private:
         }
     }
 
-    template <typename Fn>
-    void forEachEntry(Fn&& fn) const {
+    template <typename Fn> void forEachEntry(Fn&& fn) const {
         for (const auto& entry : _entries) {
             fn(entry);
         }
@@ -62,8 +59,7 @@ private:
         }
     }
 
-    template <typename Pred>
-    void cancelOrEraseMatching(Pred&& pred) {
+    template <typename Pred> void cancelOrEraseMatching(Pred&& pred) {
         if (_updating) {
             forEachEntry([&pred](Entry& entry) {
                 if (pred(entry)) {
@@ -73,9 +69,8 @@ private:
             return;
         }
         _entries.erase(mstd::remove_if(_entries.begin(), _entries.end(), pred), _entries.end());
-        _pendingEntries.erase(
-            mstd::remove_if(_pendingEntries.begin(), _pendingEntries.end(), pred),
-            _pendingEntries.end());
+        _pendingEntries.erase(mstd::remove_if(_pendingEntries.begin(), _pendingEntries.end(), pred),
+                              _pendingEntries.end());
     }
 
     void mergePendingEntries();

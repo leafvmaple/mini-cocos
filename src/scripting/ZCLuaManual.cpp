@@ -49,9 +49,7 @@ public:
         }
     }
 
-    LuaFunctionRef(LuaFunctionRef&& other) noexcept : _control(other._control) {
-        other._control = nullptr;
-    }
+    LuaFunctionRef(LuaFunctionRef&& other) noexcept : _control(other._control) { other._control = nullptr; }
 
     LuaFunctionRef& operator=(const LuaFunctionRef& other) {
         if (this == &other) {
@@ -126,10 +124,8 @@ bool isCompatibleMetatable(lua_State* tolua_S, int index, const char* expectedMe
     }
 
     if (mstd::strcmp(expectedMetatable, kNodeMeta) == 0) {
-        return hasMetatable(tolua_S, index, kSceneMeta) ||
-               hasMetatable(tolua_S, index, kSpriteMeta) ||
-               hasMetatable(tolua_S, index, kLabelMeta) ||
-               hasMetatable(tolua_S, index, kWidgetMeta) ||
+        return hasMetatable(tolua_S, index, kSceneMeta) || hasMetatable(tolua_S, index, kSpriteMeta) ||
+               hasMetatable(tolua_S, index, kLabelMeta) || hasMetatable(tolua_S, index, kWidgetMeta) ||
                hasMetatable(tolua_S, index, kButtonMeta);
     }
 
@@ -165,20 +161,17 @@ const char* nodeMetatableForObject(Node* node) {
 }
 
 template <typename T>
-T* luaval_to_object(lua_State* tolua_S, int index, const char* metatableName,
-                    const char* expectedMessage) {
+T* luaval_to_object(lua_State* tolua_S, int index, const char* metatableName, const char* expectedMessage) {
     const int absIndex = lua_absindex(tolua_S, index);
     luaL_checktype(tolua_S, absIndex, LUA_TUSERDATA);
-    luaL_argcheck(tolua_S, isCompatibleMetatable(tolua_S, absIndex, metatableName), absIndex,
-                  expectedMessage);
+    luaL_argcheck(tolua_S, isCompatibleMetatable(tolua_S, absIndex, metatableName), absIndex, expectedMessage);
 
     auto* userData = static_cast<T**>(lua_touserdata(tolua_S, absIndex));
     luaL_argcheck(tolua_S, userData != nullptr && *userData != nullptr, index, expectedMessage);
     return *userData;
 }
 
-template <typename T>
-void object_to_luaval(lua_State* tolua_S, const char* metatableName, T* object) {
+template <typename T> void object_to_luaval(lua_State* tolua_S, const char* metatableName, T* object) {
     if (!object) {
         lua_pushnil(tolua_S);
         return;
@@ -190,9 +183,7 @@ void object_to_luaval(lua_State* tolua_S, const char* metatableName, T* object) 
     lua_setmetatable(tolua_S, -2);
 }
 
-void node_to_luaval(lua_State* tolua_S, Node* node) {
-    object_to_luaval(tolua_S, nodeMetatableForObject(node), node);
-}
+void node_to_luaval(lua_State* tolua_S, Node* node) { object_to_luaval(tolua_S, nodeMetatableForObject(node), node); }
 
 using LuaNodeScheduleRefs = mstd::unordered_map<Node*, mstd::unordered_map<mstd::string, int>>;
 using LuaWidgetEventRefs = mstd::unordered_map<ui::Widget*, int>;
@@ -234,8 +225,7 @@ void setLuaScheduleRef(lua_State* tolua_S, Node* node, const mstd::string& key, 
     perNodeRefs[key] = ref;
 }
 
-void clearLuaScheduleRef(lua_State* tolua_S, Node* node, const mstd::string& key,
-                         int expectedRef = LUA_NOREF) {
+void clearLuaScheduleRef(lua_State* tolua_S, Node* node, const mstd::string& key, int expectedRef = LUA_NOREF) {
     auto& refs = getLuaNodeScheduleRefs();
     const auto nodeIt = refs.find(node);
     if (nodeIt == refs.end()) {
@@ -322,14 +312,12 @@ int classArgBase(lua_State* tolua_S) {
 int classArgCount(lua_State* tolua_S) { return lua_gettop(tolua_S) - classArgBase(tolua_S) + 1; }
 
 int reportWrongArgCount(lua_State* tolua_S, const char* funcName, int argc, int expected) {
-    return luaL_error(tolua_S, "%s has wrong number of arguments: %d, was expecting %d", funcName,
-                      argc, expected);
+    return luaL_error(tolua_S, "%s has wrong number of arguments: %d, was expecting %d", funcName, argc, expected);
 }
 
-int reportWrongArgCount(lua_State* tolua_S, const char* funcName, int argc, int minExpected,
-                        int maxExpected) {
-    return luaL_error(tolua_S, "%s has wrong number of arguments: %d, was expecting %d to %d",
-                      funcName, argc, minExpected, maxExpected);
+int reportWrongArgCount(lua_State* tolua_S, const char* funcName, int argc, int minExpected, int maxExpected) {
+    return luaL_error(tolua_S, "%s has wrong number of arguments: %d, was expecting %d to %d", funcName, argc,
+                      minExpected, maxExpected);
 }
 
 template <typename T>
@@ -375,8 +363,7 @@ Rect luaval_to_rect(lua_State* tolua_S, int index, const char* expectedMessage) 
     return Rect{x, y, width, height};
 }
 
-mstd::vector<Rect> luaval_to_rect_array(lua_State* tolua_S, int index,
-                                        const char* expectedMessage) {
+mstd::vector<Rect> luaval_to_rect_array(lua_State* tolua_S, int index, const char* expectedMessage) {
     const int absIndex = lua_absindex(tolua_S, index);
     luaL_checktype(tolua_S, absIndex, LUA_TTABLE);
 
@@ -585,10 +572,8 @@ int lua_zocos_Label_create(lua_State* tolua_S) {
     if (argc >= 0 && argc <= 3) {
         const char* text = luaL_optstring(tolua_S, base, "");
         const char* fontPath = argc >= 2 ? luaL_checkstring(tolua_S, base + 1) : "";
-        const float fontSize =
-            argc >= 3 ? static_cast<float>(luaL_checknumber(tolua_S, base + 2)) : 24.f;
-        node_to_luaval(tolua_S,
-                       Label::createWithTTF(Director::getInstance(), text, fontPath, fontSize));
+        const float fontSize = argc >= 3 ? static_cast<float>(luaL_checknumber(tolua_S, base + 2)) : 24.f;
+        node_to_luaval(tolua_S, Label::createWithTTF(Director::getInstance(), text, fontPath, fontSize));
         return 1;
     }
 
@@ -601,10 +586,8 @@ int lua_zocos_Label_createWithTTF(lua_State* tolua_S) {
     if (argc == 2 || argc == 3) {
         const char* text = luaL_checkstring(tolua_S, base);
         const char* fontPath = luaL_checkstring(tolua_S, base + 1);
-        const float fontSize =
-            argc >= 3 ? static_cast<float>(luaL_checknumber(tolua_S, base + 2)) : 24.f;
-        node_to_luaval(tolua_S,
-                       Label::createWithTTF(Director::getInstance(), text, fontPath, fontSize));
+        const float fontSize = argc >= 3 ? static_cast<float>(luaL_checknumber(tolua_S, base + 2)) : 24.f;
+        node_to_luaval(tolua_S, Label::createWithTTF(Director::getInstance(), text, fontPath, fontSize));
         return 1;
     }
 
@@ -617,8 +600,7 @@ int lua_zocos_Button_create(lua_State* tolua_S) {
     if (argc >= 0 && argc <= 3) {
         const char* text = luaL_optstring(tolua_S, base, "");
         const char* fontPath = argc >= 2 ? luaL_checkstring(tolua_S, base + 1) : "";
-        const float fontSize =
-            argc >= 3 ? static_cast<float>(luaL_checknumber(tolua_S, base + 2)) : 24.f;
+        const float fontSize = argc >= 3 ? static_cast<float>(luaL_checknumber(tolua_S, base + 2)) : 24.f;
 
         auto* button = ui::Button::create(Director::getInstance(), text);
         if (button && argc >= 2) {
@@ -639,10 +621,8 @@ int lua_zocos_FontAtlas_create(lua_State* tolua_S) {
     const int argc = classArgCount(tolua_S);
     if (argc == 1 || argc == 2) {
         const char* fontPath = luaL_checkstring(tolua_S, base);
-        const float fontSize =
-            argc >= 2 ? static_cast<float>(luaL_checknumber(tolua_S, base + 1)) : 24.f;
-        object_to_luaval(tolua_S, kFontAtlasMeta,
-                         FontAtlas::create(Director::getInstance(), fontPath, fontSize));
+        const float fontSize = argc >= 2 ? static_cast<float>(luaL_checknumber(tolua_S, base + 1)) : 24.f;
+        object_to_luaval(tolua_S, kFontAtlasMeta, FontAtlas::create(Director::getInstance(), fontPath, fontSize));
         return 1;
     }
 
@@ -749,20 +729,18 @@ int lua_zocos_CallFunc_create(lua_State* tolua_S) {
         luaL_checktype(tolua_S, base, LUA_TFUNCTION);
         lua_pushvalue(tolua_S, base);
         LuaFunctionRef callback(tolua_S, luaL_ref(tolua_S, LUA_REGISTRYINDEX));
-        object_to_luaval(
-            tolua_S, kActionMeta,
-            CallFunc::create([callback]() {
-                if (!callback.push()) {
-                    return;
-                }
-                lua_State* state = callback.state();
-                if (lua_pcall(state, 0, 0, 0) != LUA_OK) {
-                    const char* message = lua_tostring(state, -1);
-                    mstd::fprintf(stderr, "Lua CallFunc callback error: %s\n",
-                                  message ? message : "(unknown)");
-                    lua_pop(state, 1);
-                }
-            }));
+        object_to_luaval(tolua_S, kActionMeta, CallFunc::create([callback]() {
+                             if (!callback.push()) {
+                                 return;
+                             }
+                             lua_State* state = callback.state();
+                             if (lua_pcall(state, 0, 0, 0) != LUA_OK) {
+                                 const char* message = lua_tostring(state, -1);
+                                 mstd::fprintf(stderr, "Lua CallFunc callback error: %s\n",
+                                               message ? message : "(unknown)");
+                                 lua_pop(state, 1);
+                             }
+                         }));
         return 1;
     }
 
@@ -799,8 +777,7 @@ int lua_zocos_Animate_create(lua_State* tolua_S) {
     const int base = classArgBase(tolua_S);
     const int argc = classArgCount(tolua_S);
     if (argc == 1) {
-        Animation* animation =
-            luaval_to_object<Animation>(tolua_S, base, kAnimationMeta, "Animation expected");
+        Animation* animation = luaval_to_object<Animation>(tolua_S, base, kAnimationMeta, "Animation expected");
         object_to_luaval(tolua_S, kActionMeta, Animate::create(animation));
         return 1;
     }
@@ -812,9 +789,9 @@ int lua_zocos_Sequence_create(lua_State* tolua_S) {
     const int base = classArgBase(tolua_S);
     const int argc = classArgCount(tolua_S);
     if (argc == 1) {
-        object_to_luaval(tolua_S, kActionMeta,
-                         Sequence::create(luaval_to_object_array<Action>(tolua_S, base, kActionMeta,
-                                                                         "Action expected")));
+        object_to_luaval(
+            tolua_S, kActionMeta,
+            Sequence::create(luaval_to_object_array<Action>(tolua_S, base, kActionMeta, "Action expected")));
         return 1;
     }
 
@@ -826,8 +803,7 @@ int lua_zocos_Spawn_create(lua_State* tolua_S) {
     const int argc = classArgCount(tolua_S);
     if (argc == 1) {
         object_to_luaval(tolua_S, kActionMeta,
-                         Spawn::create(luaval_to_object_array<Action>(tolua_S, base, kActionMeta,
-                                                                      "Action expected")));
+                         Spawn::create(luaval_to_object_array<Action>(tolua_S, base, kActionMeta, "Action expected")));
         return 1;
     }
 
@@ -866,8 +842,7 @@ template <typename EaseT> int lua_zocos_ease_create(lua_State* tolua_S, const ch
     const int base = classArgBase(tolua_S);
     const int argc = classArgCount(tolua_S);
     if (argc == 1) {
-        ActionInterval* inner =
-            luaval_to_object<ActionInterval>(tolua_S, base, kActionMeta, "ActionInterval expected");
+        ActionInterval* inner = luaval_to_object<ActionInterval>(tolua_S, base, kActionMeta, "ActionInterval expected");
         object_to_luaval(tolua_S, kActionMeta, EaseT::create(inner));
         return 1;
     }
@@ -875,9 +850,7 @@ template <typename EaseT> int lua_zocos_ease_create(lua_State* tolua_S, const ch
     return reportWrongArgCount(tolua_S, name, argc, 1);
 }
 
-int lua_zocos_EaseSineIn_create(lua_State* s) {
-    return lua_zocos_ease_create<EaseSineIn>(s, "cc.EaseSineIn:create");
-}
+int lua_zocos_EaseSineIn_create(lua_State* s) { return lua_zocos_ease_create<EaseSineIn>(s, "cc.EaseSineIn:create"); }
 int lua_zocos_EaseSineOut_create(lua_State* s) {
     return lua_zocos_ease_create<EaseSineOut>(s, "cc.EaseSineOut:create");
 }
@@ -899,8 +872,7 @@ template <typename EaseT> int lua_zocos_rate_ease_create(lua_State* tolua_S, con
     const int base = classArgBase(tolua_S);
     const int argc = classArgCount(tolua_S);
     if (argc == 2) {
-        ActionInterval* inner =
-            luaval_to_object<ActionInterval>(tolua_S, base, kActionMeta, "ActionInterval expected");
+        ActionInterval* inner = luaval_to_object<ActionInterval>(tolua_S, base, kActionMeta, "ActionInterval expected");
         const float rate = static_cast<float>(luaL_checknumber(tolua_S, base + 1));
         object_to_luaval(tolua_S, kActionMeta, EaseT::create(inner, rate));
         return 1;
@@ -909,15 +881,9 @@ template <typename EaseT> int lua_zocos_rate_ease_create(lua_State* tolua_S, con
     return reportWrongArgCount(tolua_S, name, argc, 2);
 }
 
-int lua_zocos_EaseIn_create(lua_State* s) {
-    return lua_zocos_rate_ease_create<EaseIn>(s, "cc.EaseIn:create");
-}
-int lua_zocos_EaseOut_create(lua_State* s) {
-    return lua_zocos_rate_ease_create<EaseOut>(s, "cc.EaseOut:create");
-}
-int lua_zocos_EaseInOut_create(lua_State* s) {
-    return lua_zocos_rate_ease_create<EaseInOut>(s, "cc.EaseInOut:create");
-}
+int lua_zocos_EaseIn_create(lua_State* s) { return lua_zocos_rate_ease_create<EaseIn>(s, "cc.EaseIn:create"); }
+int lua_zocos_EaseOut_create(lua_State* s) { return lua_zocos_rate_ease_create<EaseOut>(s, "cc.EaseOut:create"); }
+int lua_zocos_EaseInOut_create(lua_State* s) { return lua_zocos_rate_ease_create<EaseInOut>(s, "cc.EaseInOut:create"); }
 
 int lua_zocos_Node_setPosition(lua_State* tolua_S) {
     Node* cobj = luaval_to_object<Node>(tolua_S, 1, kNodeMeta, "Node expected");
@@ -1109,9 +1075,8 @@ int lua_zocos_Node_convertToWorldSpace(lua_State* tolua_S) {
     Node* cobj = luaval_to_object<Node>(tolua_S, 1, kNodeMeta, "Node expected");
     const int argc = lua_gettop(tolua_S) - 1;
     if (argc == 2) {
-        const Vec2 worldPoint =
-            cobj->convertToWorldSpace({static_cast<float>(luaL_checknumber(tolua_S, 2)),
-                                       static_cast<float>(luaL_checknumber(tolua_S, 3))});
+        const Vec2 worldPoint = cobj->convertToWorldSpace(
+            {static_cast<float>(luaL_checknumber(tolua_S, 2)), static_cast<float>(luaL_checknumber(tolua_S, 3))});
         lua_pushnumber(tolua_S, worldPoint.x);
         lua_pushnumber(tolua_S, worldPoint.y);
         return 2;
@@ -1175,8 +1140,7 @@ int lua_zocos_Node_getChildByTag(lua_State* tolua_S) {
     Node* cobj = luaval_to_object<Node>(tolua_S, 1, kNodeMeta, "Node expected");
     const int argc = lua_gettop(tolua_S) - 1;
     if (argc == 1) {
-        node_to_luaval(tolua_S,
-                       cobj->getChildByTag(static_cast<int>(luaL_checkinteger(tolua_S, 2))));
+        node_to_luaval(tolua_S, cobj->getChildByTag(static_cast<int>(luaL_checkinteger(tolua_S, 2))));
         return 1;
     }
 
@@ -1295,8 +1259,7 @@ int lua_zocos_Node_getNumberOfRunningActionsByTag(lua_State* tolua_S) {
     if (argc == 1) {
         const int tag = static_cast<int>(luaL_checkinteger(tolua_S, 2));
         luaL_argcheck(tolua_S, tag != Action::InvalidTag, 2, "valid action tag expected");
-        lua_pushinteger(tolua_S,
-                        static_cast<lua_Integer>(cobj->getNumberOfRunningActionsByTag(tag)));
+        lua_pushinteger(tolua_S, static_cast<lua_Integer>(cobj->getNumberOfRunningActionsByTag(tag)));
         return 1;
     }
 
@@ -1333,8 +1296,8 @@ int lua_zocos_Node_schedule(lua_State* tolua_S) {
                 lua_pushnumber(tolua_S, static_cast<lua_Number>(dt));
                 if (lua_pcall(tolua_S, 1, 0, 0) != LUA_OK) {
                     const char* message = lua_tostring(tolua_S, -1);
-                    mstd::fprintf(stderr, "Lua schedule callback error (%s): %s\n",
-                                  keyString.c_str(), message ? message : "(unknown)");
+                    mstd::fprintf(stderr, "Lua schedule callback error (%s): %s\n", keyString.c_str(),
+                                  message ? message : "(unknown)");
                     lua_pop(tolua_S, 1);
                 }
             },
@@ -1373,8 +1336,8 @@ int lua_zocos_Node_scheduleOnce(lua_State* tolua_S) {
                 lua_pushnumber(tolua_S, static_cast<lua_Number>(dt));
                 if (lua_pcall(tolua_S, 1, 0, 0) != LUA_OK) {
                     const char* message = lua_tostring(tolua_S, -1);
-                    mstd::fprintf(stderr, "Lua scheduleOnce callback error (%s): %s\n",
-                                  keyString.c_str(), message ? message : "(unknown)");
+                    mstd::fprintf(stderr, "Lua scheduleOnce callback error (%s): %s\n", keyString.c_str(),
+                                  message ? message : "(unknown)");
                     lua_pop(tolua_S, 1);
                 }
 
@@ -1468,8 +1431,7 @@ int lua_zocos_Label_setFontAtlas(lua_State* tolua_S) {
     Label* cobj = luaval_to_object<Label>(tolua_S, 1, kLabelMeta, "Label expected");
     const int argc = lua_gettop(tolua_S) - 1;
     if (argc == 1) {
-        auto* fontAtlas =
-            luaval_to_object<FontAtlas>(tolua_S, 2, kFontAtlasMeta, "FontAtlas expected");
+        auto* fontAtlas = luaval_to_object<FontAtlas>(tolua_S, 2, kFontAtlasMeta, "FontAtlas expected");
         lua_pushboolean(tolua_S, cobj->setFontAtlas(fontAtlas));
         return 1;
     }
@@ -1517,8 +1479,7 @@ int lua_zocos_Button_setFontAtlas(lua_State* tolua_S) {
     ui::Button* cobj = luaval_to_object<ui::Button>(tolua_S, 1, kButtonMeta, "Button expected");
     const int argc = lua_gettop(tolua_S) - 1;
     if (argc == 1) {
-        auto* fontAtlas =
-            luaval_to_object<FontAtlas>(tolua_S, 2, kFontAtlasMeta, "FontAtlas expected");
+        auto* fontAtlas = luaval_to_object<FontAtlas>(tolua_S, 2, kFontAtlasMeta, "FontAtlas expected");
         lua_pushboolean(tolua_S, cobj->setFontAtlas(fontAtlas));
         return 1;
     }
@@ -1576,8 +1537,7 @@ int lua_zocos_Widget_addEventListener(lua_State* tolua_S) {
             node_to_luaval(tolua_S, static_cast<Node*>(&sender));
             if (lua_pcall(tolua_S, 1, 0, 0) != LUA_OK) {
                 const char* message = lua_tostring(tolua_S, -1);
-                mstd::fprintf(stderr, "Lua widget event callback error: %s\n",
-                              message ? message : "(unknown)");
+                mstd::fprintf(stderr, "Lua widget event callback error: %s\n", message ? message : "(unknown)");
                 lua_pop(tolua_S, 1);
             }
         });

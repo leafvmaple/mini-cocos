@@ -9,8 +9,7 @@ FileUtils::FileUtils() {
     _searchResolutionsOrder.emplace_back("");
 }
 
-bool FileUtils::getDataFromFile(const mstd::string& filename,
-                                mstd::vector<unsigned char>& outData) const {
+bool FileUtils::getDataFromFile(const mstd::string& filename, mstd::vector<unsigned char>& outData) const {
     return readBinaryFile(filename, outData);
 }
 
@@ -41,8 +40,7 @@ bool FileUtils::writeStringToFile(const mstd::string& dataStr, const mstd::strin
     return writeBinaryFileImpl(normalizedPath, bytes, dataStr.size());
 }
 
-bool FileUtils::readBinaryFile(const mstd::string& path,
-                               mstd::vector<unsigned char>& outData) const {
+bool FileUtils::readBinaryFile(const mstd::string& path, mstd::vector<unsigned char>& outData) const {
     outData.clear();
     if (path.empty()) {
         return false;
@@ -70,9 +68,8 @@ mstd::string FileUtils::fullPathForFilename(const mstd::string& filename) const 
     }
 
     for (const mstd::string& searchPath : _searchPaths) {
-        const mstd::string rootPath = _defaultResourceRootPath.empty()
-                                         ? searchPath
-                                         : joinPathImpl(_defaultResourceRootPath, searchPath);
+        const mstd::string rootPath =
+            _defaultResourceRootPath.empty() ? searchPath : joinPathImpl(_defaultResourceRootPath, searchPath);
         for (const mstd::string& resolutionOrder : _searchResolutionsOrder) {
             const mstd::string resolvedBasePath =
                 resolutionOrder.empty() ? rootPath : joinPathImpl(rootPath, resolutionOrder);
@@ -132,9 +129,7 @@ mstd::uintmax_t FileUtils::getFileSize(const mstd::string& path) const {
     return getFileSizeImpl(fullPath);
 }
 
-mstd::string FileUtils::getWritablePath() const {
-    return getWritablePathImpl();
-}
+mstd::string FileUtils::getWritablePath() const { return getWritablePathImpl(); }
 
 bool FileUtils::createDirectory(const mstd::string& dirPath) const {
     if (dirPath.empty()) {
@@ -217,12 +212,9 @@ void FileUtils::addSearchPath(const mstd::string& path, bool front) {
     }
 }
 
-const mstd::vector<mstd::string>& FileUtils::getSearchPaths() const {
-    return _searchPaths;
-}
+const mstd::vector<mstd::string>& FileUtils::getSearchPaths() const { return _searchPaths; }
 
-void FileUtils::setSearchResolutionsOrder(
-    const mstd::vector<mstd::string>& searchResolutionsOrder) {
+void FileUtils::setSearchResolutionsOrder(const mstd::vector<mstd::string>& searchResolutionsOrder) {
     _searchResolutionsOrder.clear();
     for (const mstd::string& order : searchResolutionsOrder) {
         addSearchResolutionsOrder(order);
@@ -236,8 +228,8 @@ void FileUtils::setSearchResolutionsOrder(
 void FileUtils::addSearchResolutionsOrder(const mstd::string& order, bool front) {
     const mstd::string normalizedOrder = normalizePathImpl(order);
     if (order.empty() || normalizedOrder.empty()) {
-        if (order.empty() && mstd::find(_searchResolutionsOrder.begin(), _searchResolutionsOrder.end(), "")
-                                       == _searchResolutionsOrder.end()) {
+        if (order.empty() && mstd::find(_searchResolutionsOrder.begin(), _searchResolutionsOrder.end(), "") ==
+                                 _searchResolutionsOrder.end()) {
             if (front) {
                 _searchResolutionsOrder.insert(_searchResolutionsOrder.begin(), "");
             } else {
@@ -247,8 +239,8 @@ void FileUtils::addSearchResolutionsOrder(const mstd::string& order, bool front)
         return;
     }
 
-    if (mstd::find(_searchResolutionsOrder.begin(), _searchResolutionsOrder.end(), normalizedOrder)
-        != _searchResolutionsOrder.end()) {
+    if (mstd::find(_searchResolutionsOrder.begin(), _searchResolutionsOrder.end(), normalizedOrder) !=
+        _searchResolutionsOrder.end()) {
         return;
     }
 
@@ -259,9 +251,7 @@ void FileUtils::addSearchResolutionsOrder(const mstd::string& order, bool front)
     }
 }
 
-const mstd::vector<mstd::string>& FileUtils::getSearchResolutionsOrder() const {
-    return _searchResolutionsOrder;
-}
+const mstd::vector<mstd::string>& FileUtils::getSearchResolutionsOrder() const { return _searchResolutionsOrder; }
 
 void FileUtils::setDefaultResourceRootPath(const mstd::string& path) {
     if (path.empty()) {
@@ -272,8 +262,6 @@ void FileUtils::setDefaultResourceRootPath(const mstd::string& path) {
     _defaultResourceRootPath = normalizePathImpl(path);
 }
 
-const mstd::string& FileUtils::getDefaultResourceRootPath() const {
-    return _defaultResourceRootPath;
-}
+const mstd::string& FileUtils::getDefaultResourceRootPath() const { return _defaultResourceRootPath; }
 
 } // namespace zocos

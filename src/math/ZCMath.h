@@ -10,9 +10,7 @@ struct Vec2 {
     float x{};
     float y{};
 
-    constexpr bool operator==(const Vec2& other) const noexcept {
-        return x == other.x && y == other.y;
-    }
+    constexpr bool operator==(const Vec2& other) const noexcept { return x == other.x && y == other.y; }
     constexpr bool operator!=(const Vec2& other) const noexcept { return !(*this == other); }
 };
 
@@ -76,8 +74,8 @@ struct Mat4 {
         return r;
     }
 
-    [[nodiscard]] static constexpr Mat4 ortho(float left, float right, float bottom, float top,
-                                              float nearZ, float farZ) noexcept {
+    [[nodiscard]] static constexpr Mat4 ortho(float left, float right, float bottom, float top, float nearZ,
+                                              float farZ) noexcept {
         Mat4 r = identity();
         r.m[0] = 2.f / (right - left);
         r.m[5] = 2.f / (top - bottom);
@@ -126,9 +124,8 @@ struct Mat4 {
     [[nodiscard]] constexpr const float* data() const noexcept { return m; }
 };
 
-[[nodiscard]] inline Mat4 zcNodeLocalMatrix(const Vec2& position, const Vec2& scale,
-                                            float rotationDegrees, const Vec2& anchorPoint,
-                                            const Size& contentSize) noexcept {
+[[nodiscard]] inline Mat4 zcNodeLocalMatrix(const Vec2& position, const Vec2& scale, float rotationDegrees,
+                                            const Vec2& anchorPoint, const Size& contentSize) noexcept {
     const float ax = anchorPoint.x * contentSize.width;
     const float ay = anchorPoint.y * contentSize.height;
     return Mat4::translate(position.x, position.y, 0.f) * Mat4::rotateZ(rotationDegrees) *

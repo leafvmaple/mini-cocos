@@ -46,7 +46,8 @@ bool Director::init(int width, int height, const char* title) {
     if (!_view) {
         _view = createDefaultView();
     }
-    if (!_view) return false;
+    if (!_view)
+        return false;
     _view->setDelegate(this);
     if (!_view->init(width, height, title)) {
         _view.reset();
@@ -138,8 +139,7 @@ void Director::shutdown() {
 void Director::updateProjection() {
     if (_fbWidth <= 0 || _fbHeight <= 0)
         return;
-    _projection = Mat4::ortho(0.f, static_cast<float>(_fbWidth), 0.f, static_cast<float>(_fbHeight),
-                              -1.f, 1.f);
+    _projection = Mat4::ortho(0.f, static_cast<float>(_fbWidth), 0.f, static_cast<float>(_fbHeight), -1.f, 1.f);
 }
 
 void Director::runWithScene(Scene* scene) {
@@ -364,8 +364,7 @@ bool Director::mainLoop() {
     if (_runningScene) {
         if (_nextScene) {
             const float progress = mstd::clamp(_transitionElapsed / _transitionDuration, 0.f, 1.f);
-            const float opacity =
-                _transitionSceneSwitched ? (progress - 0.5f) * 2.f : 1.f - progress * 2.f;
+            const float opacity = _transitionSceneSwitched ? (progress - 0.5f) * 2.f : 1.f - progress * 2.f;
             _renderer.setGlobalOpacity(opacity);
         }
         _runningScene->render(_renderer);
@@ -381,18 +380,16 @@ bool Director::mainLoop() {
 
 void Director::onViewResized(int width, int height) { onFramebufferResize(width, height); }
 
-bool Director::onViewKeyEvent(int keyCode, int scanCode, int modifiers, bool pressed,
-                              bool repeated) {
+bool Director::onViewKeyEvent(int keyCode, int scanCode, int modifiers, bool pressed, bool repeated) {
     EventKeyboard event(keyCode, scanCode, modifiers, pressed, repeated);
     _eventDispatcher.dispatchEvent(event);
     return event.isStopped();
 }
 
-void Director::onViewMouseButtonEvent(int button, int modifiers, bool buttonActive, float x,
-                                      float y) {
+void Director::onViewMouseButtonEvent(int button, int modifiers, bool buttonActive, float x, float y) {
     setMousePosition(x, y);
-    const auto mouseEventType = buttonActive ? EventMouse::MouseEventType::MOUSE_DOWN
-                                             : EventMouse::MouseEventType::MOUSE_UP;
+    const auto mouseEventType =
+        buttonActive ? EventMouse::MouseEventType::MOUSE_DOWN : EventMouse::MouseEventType::MOUSE_UP;
     const auto mouseButton = (button >= static_cast<int>(EventMouse::MouseButton::BUTTON_LEFT) &&
                               button <= static_cast<int>(EventMouse::MouseButton::BUTTON_8))
                                  ? static_cast<EventMouse::MouseButton>(button)

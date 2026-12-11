@@ -51,8 +51,7 @@ Rect toUvRectTopLeft(const Rect& pixelRect, const Size& textureSize) {
 
 } // namespace
 
-Sprite::Sprite(Director& director) : _director(director) {
-}
+Sprite::Sprite(Director& director) : _director(director) {}
 
 Sprite* Sprite::create(Director& director) {
     auto* sprite = new (mstd::nothrow) Sprite(director);
@@ -83,9 +82,7 @@ bool Sprite::init() {
     return true;
 }
 
-Sprite::~Sprite() {
-    releaseTexture();
-}
+Sprite::~Sprite() { releaseTexture(); }
 
 bool Sprite::initWithFile(const char* path) {
     TextureHandle texture;
@@ -155,8 +152,8 @@ void Sprite::draw(Renderer& renderer, const Mat4& world) {
         uvRect = toUvRectTopLeft(_textureRect, _texturePixelSize);
     }
 
-    renderer.addDrawSprite(world, _contentSize, _texture, uvRect, getDisplayedOpacity(),
-                           getRenderSortKey(), getDisplayedColor(), _blendMode);
+    renderer.addDrawSprite(world, _contentSize, _texture, uvRect, getDisplayedOpacity(), getRenderSortKey(),
+                           getDisplayedColor(), _blendMode);
 }
 
 } // namespace zocos

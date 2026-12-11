@@ -12,8 +12,7 @@ namespace {
 mstd::size_t sGlobalOrderOfArrival = 1;
 constexpr const char* kNodeUpdateScheduleKey = "__zocos_node_update__";
 
-template <typename Fn>
-void forEachChildSafe(const mstd::vector<Node*>& children, const Node* expectedParent, Fn&& fn) {
+template <typename Fn> void forEachChildSafe(const mstd::vector<Node*>& children, const Node* expectedParent, Fn&& fn) {
     if (children.empty()) {
         return;
     }
@@ -97,31 +96,23 @@ void Node::cleanup() {
 }
 
 void Node::scheduleUpdate(int priority) {
-    schedule(
-        kNodeUpdateScheduleKey, [this](float dt) { update(dt); }, 0.f, RepeatForever, 0.f, priority);
+    schedule(kNodeUpdateScheduleKey, [this](float dt) { update(dt); }, 0.f, RepeatForever, 0.f, priority);
 }
 
 void Node::unscheduleUpdate() { unschedule(kNodeUpdateScheduleKey); }
 
-void Node::schedule(const mstd::string& key, ScheduleCallback callback, float interval, int repeat,
-                    float delay, int priority) {
-    Director::getInstance().getScheduler().schedule(this, key, mstd::move(callback), interval,
-                                                    repeat, delay, priority);
+void Node::schedule(const mstd::string& key, ScheduleCallback callback, float interval, int repeat, float delay,
+                    int priority) {
+    Director::getInstance().getScheduler().schedule(this, key, mstd::move(callback), interval, repeat, delay, priority);
 }
 
-void Node::scheduleOnce(const mstd::string& key, ScheduleCallback callback, float delay,
-                        int priority) {
-    Director::getInstance().getScheduler().scheduleOnce(this, key, mstd::move(callback), delay,
-                                                        priority);
+void Node::scheduleOnce(const mstd::string& key, ScheduleCallback callback, float delay, int priority) {
+    Director::getInstance().getScheduler().scheduleOnce(this, key, mstd::move(callback), delay, priority);
 }
 
-void Node::unschedule(const mstd::string& key) {
-    Director::getInstance().getScheduler().unschedule(this, key);
-}
+void Node::unschedule(const mstd::string& key) { Director::getInstance().getScheduler().unschedule(this, key); }
 
-void Node::unscheduleAllCallbacks() {
-    Director::getInstance().getScheduler().unscheduleAllForTarget(this);
-}
+void Node::unscheduleAllCallbacks() { Director::getInstance().getScheduler().unscheduleAllForTarget(this); }
 
 void Node::pause() {
     _paused = true;
@@ -140,21 +131,13 @@ Action* Node::runAction(Action* action) {
     return action;
 }
 
-void Node::stopAction(Action* action) {
-    Director::getInstance().getActionManager().removeAction(action);
-}
+void Node::stopAction(Action* action) { Director::getInstance().getActionManager().removeAction(action); }
 
-void Node::stopActionByTag(int tag) {
-    Director::getInstance().getActionManager().removeActionByTag(tag, this);
-}
+void Node::stopActionByTag(int tag) { Director::getInstance().getActionManager().removeActionByTag(tag, this); }
 
-void Node::stopAllActionsByTag(int tag) {
-    Director::getInstance().getActionManager().removeAllActionsByTag(tag, this);
-}
+void Node::stopAllActionsByTag(int tag) { Director::getInstance().getActionManager().removeAllActionsByTag(tag, this); }
 
-void Node::stopAllActions() {
-    Director::getInstance().getActionManager().removeAllActionsFromTarget(this);
-}
+void Node::stopAllActions() { Director::getInstance().getActionManager().removeAllActionsFromTarget(this); }
 
 Action* Node::getActionByTag(int tag) const {
     return Director::getInstance().getActionManager().getActionByTag(tag, this);
@@ -165,14 +148,12 @@ mstd::size_t Node::getNumberOfRunningActions() const {
 }
 
 mstd::size_t Node::getNumberOfRunningActionsByTag(int tag) const {
-    return Director::getInstance().getActionManager().getNumberOfRunningActionsInTargetByTag(this,
-                                                                                             tag);
+    return Director::getInstance().getActionManager().getNumberOfRunningActionsInTargetByTag(this, tag);
 }
 
 void Node::setOpacity(float opacity) {
     _opacity = mstd::clamp(opacity, 0.f, 1.f);
-    const float parentOpacity =
-        (_parent && _parent->_cascadeOpacityEnabled) ? _parent->_displayedOpacity : 1.f;
+    const float parentOpacity = (_parent && _parent->_cascadeOpacityEnabled) ? _parent->_displayedOpacity : 1.f;
     updateDisplayedOpacity(parentOpacity);
 }
 
@@ -201,8 +182,7 @@ void Node::updateDisplayedOpacity(float parentOpacity) {
 
 void Node::setColor(const Color4B& color) {
     _color = {color.r, color.g, color.b, 255};
-    const Color4B parentColor =
-        (_parent && _parent->_cascadeColorEnabled) ? _parent->_displayedColor : Color4B{};
+    const Color4B parentColor = (_parent && _parent->_cascadeColorEnabled) ? _parent->_displayedColor : Color4B{};
     updateDisplayedColor(parentColor);
 }
 

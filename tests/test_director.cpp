@@ -563,17 +563,13 @@ ZC_TEST(director_maps_left_mouse_drag_to_touch_sequence) {
     director.getEventDispatcher().addEventListenerWithFixedPriority(listener, -1);
 
     ViewDelegate& viewDelegate = director;
-    viewDelegate.onViewMouseButtonEvent(
-        static_cast<int>(EventMouse::MouseButton::BUTTON_RIGHT), 0, true, 1.f, 2.f);
-    viewDelegate.onViewMouseButtonEvent(
-        static_cast<int>(EventMouse::MouseButton::BUTTON_RIGHT), 0, false, 1.f, 2.f);
+    viewDelegate.onViewMouseButtonEvent(static_cast<int>(EventMouse::MouseButton::BUTTON_RIGHT), 0, true, 1.f, 2.f);
+    viewDelegate.onViewMouseButtonEvent(static_cast<int>(EventMouse::MouseButton::BUTTON_RIGHT), 0, false, 1.f, 2.f);
     ZC_CHECK(eventCodes.empty());
 
-    viewDelegate.onViewMouseButtonEvent(
-        static_cast<int>(EventMouse::MouseButton::BUTTON_LEFT), 0, true, 10.f, 20.f);
+    viewDelegate.onViewMouseButtonEvent(static_cast<int>(EventMouse::MouseButton::BUTTON_LEFT), 0, true, 10.f, 20.f);
     viewDelegate.onViewMouseMoveEvent(15.f, 25.f, 5.f, 5.f);
-    viewDelegate.onViewMouseButtonEvent(
-        static_cast<int>(EventMouse::MouseButton::BUTTON_LEFT), 0, false, 18.f, 29.f);
+    viewDelegate.onViewMouseButtonEvent(static_cast<int>(EventMouse::MouseButton::BUTTON_LEFT), 0, false, 18.f, 29.f);
 
     ZC_CHECK_EQ(eventCodes.size(), static_cast<mstd::size_t>(3));
     ZC_CHECK_EQ(eventCodes[0], EventTouch::EventCode::BEGAN);

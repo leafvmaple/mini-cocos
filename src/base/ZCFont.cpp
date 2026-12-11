@@ -63,12 +63,8 @@ bool Font::loadFromFile(const mstd::string& path) {
     return true;
 }
 
-bool Font::isValid() const {
-    return !_data.empty() && _fontOffset >= 0;
-}
+bool Font::isValid() const { return !_data.empty() && _fontOffset >= 0; }
 
-const unsigned char* Font::getData() const {
-    return _data.empty() ? nullptr : _data.data();
-}
+const unsigned char* Font::getData() const { return _data.empty() ? nullptr : _data.data(); }
 
 } // namespace zocos

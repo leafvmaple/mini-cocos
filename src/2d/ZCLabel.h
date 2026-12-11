@@ -29,8 +29,7 @@ struct LetterInfo {
 class Label : public Node {
 public:
     [[nodiscard]] static Label* createWithTTF(Director& director, const mstd::string& text = "",
-                                              const mstd::string& fontPath = "",
-                                              float fontSize = 24.f);
+                                              const mstd::string& fontPath = "", float fontSize = 24.f);
 
     ~Label() override;
 
@@ -65,8 +64,8 @@ private:
     void computeHorizontalKernings();
     void multilineTextWrap();
     void alignText();
-    void recordLetterInfo(mstd::size_t letterIndex, char32_t utf32Char, float positionX,
-                          float positionY, int atlasIndex, int lineIndex, bool valid = false);
+    void recordLetterInfo(mstd::size_t letterIndex, char32_t utf32Char, float positionX, float positionY,
+                          int atlasIndex, int lineIndex, bool valid = false);
     void updateQuads();
     void resetLayoutState();
 

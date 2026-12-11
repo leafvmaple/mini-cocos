@@ -52,8 +52,7 @@ ZC_TEST(math_node_local_matrix_scale) {
 }
 
 ZC_TEST(math_affine_inverse_2d_roundtrip) {
-    const Mat4 transform =
-        Mat4::translate(12.f, -4.f) * Mat4::rotateZ(35.f) * Mat4::scale(2.f, 3.f);
+    const Mat4 transform = Mat4::translate(12.f, -4.f) * Mat4::rotateZ(35.f) * Mat4::scale(2.f, 3.f);
     const Vec2 point{7.f, -5.f};
     const Vec2 transformed = transform.transformPoint(point);
 

@@ -81,8 +81,7 @@ private:
 
     void onFramebufferResize(int w, int h);
     void updateProjection();
-    void queueSceneOperation(SceneOperationType type, Scene* scene = nullptr,
-                             float fadeDuration = 0.f);
+    void queueSceneOperation(SceneOperationType type, Scene* scene = nullptr, float fadeDuration = 0.f);
     void applyPendingSceneOperations();
     void clearPendingSceneOperations();
     void setRunningScene(Scene* scene, bool cleanupOutgoing, bool finishIncoming = true);
@@ -95,10 +94,8 @@ private:
     void updateSceneTransition(float dt);
 
     void onViewResized(int width, int height) override;
-    bool onViewKeyEvent(int keyCode, int scanCode, int modifiers, bool pressed,
-                        bool repeated) override;
-    void onViewMouseButtonEvent(int button, int modifiers, bool buttonActive, float x,
-                                float y) override;
+    bool onViewKeyEvent(int keyCode, int scanCode, int modifiers, bool pressed, bool repeated) override;
+    void onViewMouseButtonEvent(int button, int modifiers, bool buttonActive, float x, float y) override;
     void onViewMouseMoveEvent(float x, float y, float deltaX, float deltaY) override;
     void onViewMouseScrollEvent(float offsetX, float offsetY, float x, float y) override;
 

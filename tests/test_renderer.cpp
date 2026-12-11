@@ -40,8 +40,7 @@ struct FakeDevice : public RenderDevice {
 
     TextureHandle createTexture(const TextureCreateInfo&) override { return {}; }
     void destroyTexture(TextureHandle) override {}
-    void updateTextureRegion(TextureHandle, int, int, int, int, const TextureUploadData&) override {
-    }
+    void updateTextureRegion(TextureHandle, int, int, int, int, const TextureUploadData&) override {}
 };
 
 mstd::vector<QuadVertex> unitQuad() {
@@ -138,18 +137,14 @@ ZC_TEST(renderer_orders_by_layer_and_signed_global_z_without_merging_across_laye
     TextureHandle sharedTex{77};
 
     renderer.beginFrame(Mat4::identity());
-    renderer.addDrawQuads(Mat4::identity(), texLayer3, quad, 1.f,
-                          makeRenderSortKey(kLayer3, encodeGlobalZOrder(-5)));
-    renderer.addDrawQuads(Mat4::identity(), texLayer2, quad, 1.f,
-                          makeRenderSortKey(kLayer2, encodeGlobalZOrder(-100)));
-    renderer.addDrawQuads(Mat4::identity(), texLayer1Pos, quad, 1.f,
-                          makeRenderSortKey(kLayer1, encodeGlobalZOrder(5)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer3, quad, 1.f, makeRenderSortKey(kLayer3, encodeGlobalZOrder(-5)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer2, quad, 1.f, makeRenderSortKey(kLayer2, encodeGlobalZOrder(-100)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer1Pos, quad, 1.f, makeRenderSortKey(kLayer1, encodeGlobalZOrder(5)));
     renderer.addDrawQuads(Mat4::identity(), texLayer1Neg, quad, 1.f,
                           makeRenderSortKey(kLayer1, encodeGlobalZOrder(-10)));
     renderer.addDrawQuads(Mat4::identity(), texLayer1Zero, quad, 1.f,
                           makeRenderSortKey(kLayer1, encodeGlobalZOrder(0)));
-    renderer.addDrawQuads(Mat4::identity(), texLayer0, quad, 1.f,
-                          makeRenderSortKey(kLayer0, encodeGlobalZOrder(100)));
+    renderer.addDrawQuads(Mat4::identity(), texLayer0, quad, 1.f, makeRenderSortKey(kLayer0, encodeGlobalZOrder(100)));
     renderer.flush(device, 800, 600);
     renderer.endFrame();
 
@@ -164,12 +159,9 @@ ZC_TEST(renderer_orders_by_layer_and_signed_global_z_without_merging_across_laye
     // Same texture across different render layers stays split at layer boundaries.
     FakeDevice layerDevice;
     renderer.beginFrame(Mat4::identity());
-    renderer.addDrawQuads(Mat4::identity(), sharedTex, quad, 1.f,
-                          makeRenderSortKey(kLayer1, encodeGlobalZOrder(0)));
-    renderer.addDrawQuads(Mat4::identity(), sharedTex, quad, 1.f,
-                          makeRenderSortKey(kLayer1, encodeGlobalZOrder(1)));
-    renderer.addDrawQuads(Mat4::identity(), sharedTex, quad, 1.f,
-                          makeRenderSortKey(kLayer2, encodeGlobalZOrder(0)));
+    renderer.addDrawQuads(Mat4::identity(), sharedTex, quad, 1.f, makeRenderSortKey(kLayer1, encodeGlobalZOrder(0)));
+    renderer.addDrawQuads(Mat4::identity(), sharedTex, quad, 1.f, makeRenderSortKey(kLayer1, encodeGlobalZOrder(1)));
+    renderer.addDrawQuads(Mat4::identity(), sharedTex, quad, 1.f, makeRenderSortKey(kLayer2, encodeGlobalZOrder(0)));
     renderer.flush(layerDevice, 800, 600);
     renderer.endFrame();
 
@@ -275,10 +267,8 @@ ZC_TEST(renderer_batches_solid_rects_and_splits_by_blend_mode) {
                               BlendMode::AlphaBlend);
     renderer.addDrawSolidRect(Mat4::identity(), Size{20.f, 20.f}, Color4B{0, 255, 0, 128}, 1.f, 0,
                               BlendMode::AlphaBlend);
-    renderer.addDrawSolidRect(Mat4::identity(), Size{20.f, 20.f}, Color4B{0, 0, 255, 255}, 1.f, 0,
-                              BlendMode::Additive);
-    renderer.addDrawSolidRect(Mat4::identity(), Size{20.f, 20.f}, Color4B{10, 20, 30, 255}, 1.f, 0,
-                              BlendMode::Opaque);
+    renderer.addDrawSolidRect(Mat4::identity(), Size{20.f, 20.f}, Color4B{0, 0, 255, 255}, 1.f, 0, BlendMode::Additive);
+    renderer.addDrawSolidRect(Mat4::identity(), Size{20.f, 20.f}, Color4B{10, 20, 30, 255}, 1.f, 0, BlendMode::Opaque);
     renderer.flush(device, 800, 600);
     renderer.endFrame();
 

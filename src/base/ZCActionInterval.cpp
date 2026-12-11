@@ -39,8 +39,7 @@ void ActionInterval::step(float dt) {
 
 bool ActionInterval::isDone() const { return _duration <= 0.f || _elapsed >= _duration; }
 
-MoveTo::MoveTo(float duration, const Vec2& endPosition)
-    : ActionInterval(duration), _endPosition(endPosition) {}
+MoveTo::MoveTo(float duration, const Vec2& endPosition) : ActionInterval(duration), _endPosition(endPosition) {}
 
 MoveTo* MoveTo::create(float duration, const Vec2& endPosition) {
     auto* action = new (mstd::nothrow) MoveTo(duration, endPosition);
@@ -58,12 +57,9 @@ void MoveTo::startWithTarget(Node* target) {
     _delta = {_endPosition.x - _startPosition.x, _endPosition.y - _startPosition.y};
 }
 
-void MoveTo::update(float t) {
-    _target->setPosition(_startPosition.x + _delta.x * t, _startPosition.y + _delta.y * t);
-}
+void MoveTo::update(float t) { _target->setPosition(_startPosition.x + _delta.x * t, _startPosition.y + _delta.y * t); }
 
-MoveBy::MoveBy(float duration, const Vec2& deltaPosition)
-    : ActionInterval(duration), _deltaPosition(deltaPosition) {}
+MoveBy::MoveBy(float duration, const Vec2& deltaPosition) : ActionInterval(duration), _deltaPosition(deltaPosition) {}
 
 MoveBy* MoveBy::create(float duration, const Vec2& deltaPosition) {
     auto* action = new (mstd::nothrow) MoveBy(duration, deltaPosition);
@@ -81,12 +77,10 @@ void MoveBy::startWithTarget(Node* target) {
 }
 
 void MoveBy::update(float t) {
-    _target->setPosition(_startPosition.x + _deltaPosition.x * t,
-                         _startPosition.y + _deltaPosition.y * t);
+    _target->setPosition(_startPosition.x + _deltaPosition.x * t, _startPosition.y + _deltaPosition.y * t);
 }
 
-RotateTo::RotateTo(float duration, float endRotation)
-    : ActionInterval(duration), _endRotation(endRotation) {}
+RotateTo::RotateTo(float duration, float endRotation) : ActionInterval(duration), _endRotation(endRotation) {}
 
 RotateTo* RotateTo::create(float duration, float endRotation) {
     auto* action = new (mstd::nothrow) RotateTo(duration, endRotation);
@@ -106,8 +100,7 @@ void RotateTo::startWithTarget(Node* target) {
 
 void RotateTo::update(float t) { _target->setRotation(_startRotation + _deltaRotation * t); }
 
-RotateBy::RotateBy(float duration, float deltaRotation)
-    : ActionInterval(duration), _deltaRotation(deltaRotation) {}
+RotateBy::RotateBy(float duration, float deltaRotation) : ActionInterval(duration), _deltaRotation(deltaRotation) {}
 
 RotateBy* RotateBy::create(float duration, float deltaRotation) {
     auto* action = new (mstd::nothrow) RotateBy(duration, deltaRotation);
@@ -126,8 +119,7 @@ void RotateBy::startWithTarget(Node* target) {
 
 void RotateBy::update(float t) { _target->setRotation(_startRotation + _deltaRotation * t); }
 
-ScaleTo::ScaleTo(float duration, const Vec2& endScale)
-    : ActionInterval(duration), _endScale(endScale) {}
+ScaleTo::ScaleTo(float duration, const Vec2& endScale) : ActionInterval(duration), _endScale(endScale) {}
 
 ScaleTo* ScaleTo::create(float duration, const Vec2& endScale) {
     auto* action = new (mstd::nothrow) ScaleTo(duration, endScale);
@@ -149,8 +141,7 @@ void ScaleTo::update(float t) {
     _target->setScale({_startScale.x + _deltaScale.x * t, _startScale.y + _deltaScale.y * t});
 }
 
-ScaleBy::ScaleBy(float duration, const Vec2& deltaScale)
-    : ActionInterval(duration), _deltaScale(deltaScale) {}
+ScaleBy::ScaleBy(float duration, const Vec2& deltaScale) : ActionInterval(duration), _deltaScale(deltaScale) {}
 
 ScaleBy* ScaleBy::create(float duration, const Vec2& deltaScale) {
     auto* action = new (mstd::nothrow) ScaleBy(duration, deltaScale);
@@ -171,8 +162,7 @@ void ScaleBy::update(float t) {
     _target->setScale({_startScale.x + _deltaScale.x * t, _startScale.y + _deltaScale.y * t});
 }
 
-FadeTo::FadeTo(float duration, float endOpacity)
-    : ActionInterval(duration), _endOpacity(clamp01(endOpacity)) {}
+FadeTo::FadeTo(float duration, float endOpacity) : ActionInterval(duration), _endOpacity(clamp01(endOpacity)) {}
 
 FadeTo* FadeTo::create(float duration, float endOpacity) {
     auto* action = new (mstd::nothrow) FadeTo(duration, endOpacity);
